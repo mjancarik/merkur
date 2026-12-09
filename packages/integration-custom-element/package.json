@@ -14,9 +14,7 @@
       "require": "./lib/index.cjs"
     },
     "./lib/index.es9.mjs": "./lib/index.es9.mjs",
-    "./lib/index.es9.cjs": "./lib/index.es9.cjs",
-    "./server": "./server/index.js",
-    "./server/index.js": "./server/index.js"
+    "./lib/index.es9.cjs": "./lib/index.es9.cjs"
   },
   "browser": {
     "./lib/index.js": "./lib/index.js",

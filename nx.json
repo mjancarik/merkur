@@ -3,7 +3,8 @@
   "namedInputs": {
     "default": [
       "{projectRoot}/**/*",
-      "{workspaceRoot}/tsconfig.json"
+      "{workspaceRoot}/tsconfig.json",
+      "{workspaceRoot}/createRollupConfig.mjs"
     ]
   },
   "targetDefaults": {

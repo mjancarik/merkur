@@ -7,7 +7,7 @@ import {
 } from '@merkur/core';
 
 import UniversalRouter from 'universal-router';
-import generateUrls from 'universal-router/generateUrls';
+import generateUrls from 'universal-router/generateUrls/index.js';
 
 import RouterEvents from './RouterEvents';
 

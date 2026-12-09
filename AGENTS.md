@@ -83,11 +83,18 @@ npm run lint:fix # lint and auto-fix
 npm run test:es:version # verify emitted ES version compatibility
 ```
 
-To target a single package, use Nx directly, e.g.:
+Agents must use only `npm run agent:*` scripts for project task commands. If a
+different task command is needed, propose adding an `agent:*` script instead of
+running it directly. Run `npm run agent:verify` for the local verification gate;
+it runs lint, builds, published-output smoke tests, package tests, and ES
+version checks without the Nx cache. It does not cover the website or release
+workflows.
+
+Available targeted scripts are `agent:build`, `agent:test`, `agent:lint`,
+`agent:smoke`, and `agent:es`. For example, to test one package:
 
 ```bash
-npx nx build @merkur/core
-npx nx test @merkur/core
+npm run agent:test -- --projects=@merkur/core
 ```
 
 ## Conventions

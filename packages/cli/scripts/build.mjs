@@ -30,6 +30,7 @@ import * as esbuild from 'esbuild';
     format: 'esm',
     target: 'es2022',
     platform: 'node',
+    packages: 'external',
     outfile: './lib/server.mjs',
   });
 
@@ -62,6 +63,7 @@ import * as esbuild from 'esbuild';
     format: 'esm',
     target: 'es2022',
     platform: 'node',
+    packages: 'external',
     outfile: './lib/index.mjs',
   });
 

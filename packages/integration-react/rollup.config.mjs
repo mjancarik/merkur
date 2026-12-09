@@ -27,11 +27,12 @@ let extendedPlugins = [
   babel({
     configFile: false,
     babelHelpers: 'inline',
+    extensions: ['.js', '.jsx'],
     presets: ['@babel/preset-react'],
   }),
 ];
 
-esConfig.plugins.push(...extendedPlugins);
-es9Config.plugins.push(...extendedPlugins);
+esConfig.plugins.unshift(...extendedPlugins);
+es9Config.plugins.unshift(...extendedPlugins);
 
 export default [esConfig, es9Config];

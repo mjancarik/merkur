@@ -21,6 +21,7 @@
     "./lib/RouterEvents.es9.cjs": "./lib/RouterEvents.es9.cjs"
   },
   "browser": {
+    "universal-router/generateUrls/index.js": "universal-router/generateUrls/module.js",
     "./lib/index.js": "./lib/index.js",
     "./lib/index.cjs": "./lib/index.cjs",
     "./lib/index.mjs": "./lib/index.mjs",
