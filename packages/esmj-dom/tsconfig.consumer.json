@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "__tests__/Client.consumer-types.ts"
+  ],
+  "exclude": []
+}

@@ -593,6 +593,33 @@ async function assertAdapterClientBehavior(adapter, packageName) {
   });
 }
 
+let esmjDomSmokeNumber = 0;
+
+async function assertEsmjDomClientBehavior(adapter) {
+  await withMerkurRegistry(() => {
+    esmjDomSmokeNumber += 1;
+    const name = `published-output-esmj-dom-${esmjDomSmokeNumber}`;
+    const widgetFactory = adapter.createEsmjDomWidget({
+      name,
+      version: '1',
+      viewFactory: async () => ({ View: () => 'client view' }),
+    });
+
+    assert.equal(typeof widgetFactory, 'function');
+    assert.equal(globalThis.__merkur__.isRegistered(name), true);
+  });
+}
+
+async function assertEsmjDomServerBehavior(adapter) {
+  const createWidget = adapter.createEsmjDomWidget({
+    name: 'published-output-esmj-dom-server',
+    version: '1',
+    viewFactory: async () => ({ View: () => 'unused' }),
+  });
+
+  await assert.rejects(createWidget({}), /client-only/);
+}
+
 module.exports = {
   assertAdapterClientBehavior,
   assertAdapterServerBehavior,
@@ -602,6 +629,8 @@ module.exports = {
   assertCssScramblerBehavior,
   assertCustomElementBehavior,
   assertErrorBehavior,
+  assertEsmjDomClientBehavior,
+  assertEsmjDomServerBehavior,
   assertEventEmitterBehavior,
   assertGraphqlBehavior,
   assertHttpCacheBehavior,
