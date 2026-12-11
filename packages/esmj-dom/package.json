@@ -1,0 +1,50 @@
+{
+  "name": "@merkur/esmj-dom",
+  "version": "0.4.4",
+  "description": "Merkur client-side adapter for @esmj/dom",
+  "scripts": {
+    "agent:typecheck": "tsc --noEmit --project tsconfig.consumer.json",
+    "test": "npm run build && npm run agent:typecheck && jest --no-watchman -c ./jest.config.js && node ./__tests__/ServerSpec.mjs && node ./__tests__/CliSpec.mjs",
+    "test:es:version": "npm run build && es-check es11 ./lib/client/client.mjs --module && es-check es11 ./lib/server/server.mjs --module",
+    "build": "rollup -c rollup.config.mjs"
+  },
+  "exports": {
+    "./entries/client.js": "./entries/client.js",
+    "./entries/server.js": "./entries/server.js",
+    "./cli": "./cli/index.mjs",
+    "./client": {
+      "types": "./lib/client/client.d.ts",
+      "import": "./lib/client/client.mjs",
+      "require": "./lib/client/client.cjs"
+    },
+    "./server": {
+      "types": "./lib/server/server.d.ts",
+      "import": "./lib/server/server.mjs",
+      "require": "./lib/server/server.cjs"
+    }
+  },
+  "keywords": [
+    "merkur",
+    "esmj",
+    "dom",
+    "microfrontend"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mjancarik/merkur.git"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "dependencies": {
+    "@esmj/dom": "^0.4.4",
+    "@esmj/signals": "^0.4.0"
+  },
+  "peerDependencies": {
+    "@merkur/core": ">=0.34",
+    "@merkur/plugin-component": ">=0.34",
+    "@merkur/tool-webpack": ">=0.28"
+  }
+}

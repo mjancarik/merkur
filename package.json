@@ -46,7 +46,9 @@
   "scripts": {
     "agent:build": "nx run-many -t build",
     "agent:test": "nx run-many -t test",
-    "agent:lint": "npm run lint",
+    "agent:test:workspace": "npm run test",
+    "agent:typecheck:workspace": "tsc --noEmit --project",
+    "agent:lint": "node utils/safe-lint.cjs",
     "agent:smoke": "npm run test:published-output-smoke",
     "agent:es": "nx run-many -t test:es:version",
     "agent:verify": "npm run agent:lint && npm run agent:build -- --skip-nx-cache && npm run agent:smoke && npm run agent:test -- --skip-nx-cache && npm run agent:es -- --skip-nx-cache",

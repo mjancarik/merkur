@@ -41,7 +41,9 @@ async function loadOutput(packageName, relativeFile) {
       : require(target);
   };
 
-  return packageName === '@merkur/uhtml' ? smoke.withDom(load) : load();
+  return ['@merkur/esmj-dom', '@merkur/uhtml'].includes(packageName)
+    ? smoke.withDom(load)
+    : load();
 }
 
 function indexOutputFiles(pkg) {
@@ -161,6 +163,17 @@ for (const [packageName, files] of Object.entries({
     'lib/RouterEvents.es5.js',
   ],
   '@merkur/preact': [
+    'lib/client/client.cjs',
+    'lib/client/client.mjs',
+    'lib/client/client.js',
+    'lib/server/server.cjs',
+    'lib/server/server.mjs',
+    'lib/server/server.js',
+    'cli/index.mjs',
+    'entries/client.js',
+    'entries/server.js',
+  ],
+  '@merkur/esmj-dom': [
     'lib/client/client.cjs',
     'lib/client/client.mjs',
     'lib/client/client.js',
@@ -409,6 +422,7 @@ test('every unmapped generated output is classified and covered or rejected', ()
     covered.add(`${packageName}/${file}`);
   }
   for (const packageName of [
+    '@merkur/esmj-dom',
     '@merkur/preact',
     '@merkur/svelte',
     '@merkur/uhtml',
@@ -540,6 +554,7 @@ test('@merkur/plugin-router ES9 public subpath loads its ESM API natively', asyn
 });
 
 for (const packageName of [
+  '@merkur/esmj-dom',
   '@merkur/preact',
   '@merkur/svelte',
   '@merkur/uhtml',
@@ -560,22 +575,45 @@ for (const packageName of [
 
   for (const file of clientFiles) {
     test(`${packageName} ${file} registers a usable client widget factory`, async () => {
-      await smoke.assertAdapterClientBehavior(
-        await loadOutput(packageName, file),
-        packageName,
-      );
+      const output = await loadOutput(packageName, file);
+      if (packageName === '@merkur/esmj-dom') {
+        await smoke.assertEsmjDomClientBehavior(output);
+      } else {
+        await smoke.assertAdapterClientBehavior(output, packageName);
+      }
     });
   }
   for (const file of serverFiles) {
-    test(`${packageName} ${file} renders real server output`, async () => {
-      await smoke.assertAdapterServerBehavior(
-        await loadOutput(packageName, file),
-        packageName,
-        componentCjs,
-      );
+    const behavior =
+      packageName === '@merkur/esmj-dom'
+        ? 'rejects unsupported server rendering'
+        : 'renders real server output';
+    test(`${packageName} ${file} ${behavior}`, async () => {
+      const output = await loadOutput(packageName, file);
+      if (packageName === '@merkur/esmj-dom') {
+        await smoke.assertEsmjDomServerBehavior(output);
+      } else {
+        await smoke.assertAdapterServerBehavior(
+          output,
+          packageName,
+          componentCjs,
+        );
+      }
     });
   }
 }
+
+test('@merkur/esmj-dom/client package export registers a client widget', async () => {
+  await smoke.withDom(async () => {
+    await smoke.assertEsmjDomClientBehavior(require('@merkur/esmj-dom/client'));
+  });
+});
+
+test('@merkur/esmj-dom/server package export rejects SSR in Node', async () => {
+  await smoke.assertEsmjDomServerBehavior(
+    await import('@merkur/esmj-dom/server'),
+  );
+});
 
 for (const packageName of ['@merkur/cli']) {
   for (const file of ['lib/index.cjs', 'lib/index.mjs']) {
@@ -660,6 +698,7 @@ test('@merkur/cli/server public package specifier exposes the server API via req
 });
 
 for (const packageName of [
+  '@merkur/esmj-dom',
   '@merkur/preact',
   '@merkur/svelte',
   '@merkur/uhtml',
@@ -689,10 +728,24 @@ for (const packageName of [
     );
     const build = { plugins: [] };
     const result = handlers.get('build')({ build, config: { isServer: true } });
-    assert.ok(Array.isArray(result.plugins));
+    if (packageName !== '@merkur/esmj-dom') {
+      assert.ok(Array.isArray(result.plugins));
+    }
     if (packageName === '@merkur/preact') {
       assert.equal(result.jsxImportSource, 'preact');
       assert.equal(result.jsx, 'automatic');
+    }
+    if (packageName === '@merkur/esmj-dom') {
+      assert.equal(result.jsxImportSource, '@esmj/dom');
+      assert.equal(result.jsx, 'automatic');
+      assert.match(
+        merkurConfig.defaultEntries.client[0],
+        /packages\/esmj-dom\/entries\/client\.js$/,
+      );
+      assert.match(
+        merkurConfig.defaultEntries.server[0],
+        /packages\/esmj-dom\/entries\/server\.js$/,
+      );
     }
     if (packageName === '@merkur/uhtml') {
       assert.ok(result.external.includes('ucontent'));
@@ -966,6 +1019,7 @@ test('@merkur/create-widget bin reports usage without scaffolding or package-man
 
 test('adapter template entrypoints bundle against an isolated synthetic @widget fixture', async () => {
   for (const packageName of [
+    '@merkur/esmj-dom',
     '@merkur/preact',
     '@merkur/svelte',
     '@merkur/uhtml',
