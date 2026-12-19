@@ -115,7 +115,6 @@ describe('createWidget method with graphql client plugin', () => {
           },
           {
             "transformRequest": [Function],
-            "transformResponse": [Function],
           },
         ],
       },

@@ -62,7 +62,7 @@ package.json        # per-package manifest + build/test scripts
 
 Assume fixed toolchain versions everywhere; don't check for or support others.
 
-- Node.js **24** (pinned in `.nvmrc`) — run `nvm use` first.
+- Node.js **24** (pinned in `.nvmrc`). With Node 24 active, run npm directly.
 
 ```bash
 npm ci
@@ -95,6 +95,15 @@ Available targeted scripts are `agent:build`, `agent:test`, `agent:lint`,
 
 ```bash
 npm run agent:test -- --projects=@merkur/core
+```
+
+To run a package's own scripts or lint its JavaScript without Nx, forward the
+workspace selector to npm (build dependencies first if needed):
+
+```bash
+npm run agent:build:workspace -- --workspace=@merkur/plugin-http-client
+npm run agent:test:workspace -- --workspace=@merkur/plugin-http-client
+npm run agent:lint:workspace -- --workspace=@merkur/plugin-http-client
 ```
 
 ## Conventions

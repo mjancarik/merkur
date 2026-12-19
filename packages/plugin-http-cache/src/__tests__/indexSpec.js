@@ -118,7 +118,6 @@ describe('createWidget method with http client plugin', () => {
           },
           {
             "transformRequest": [Function],
-            "transformResponse": [Function],
           },
           {
             "transformResponse": [Function],
@@ -289,6 +288,26 @@ describe('internalCacheTransformer', () => {
     expect(result1.response.body).toEqual({ message: 'text' });
     expect(result2.response.body).toEqual({ message: 'text' });
     expect(result2.response.cached).toBe(true);
+  });
+
+  it('rejects pending callers when the shared body read times out', async () => {
+    fetchMock.mockImplementationOnce((url, { signal }) => ({
+      ...makeResponse(),
+      json: () =>
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason));
+        }),
+    }));
+    const results = await Promise.allSettled([
+      widget.http.request({ path: '/api/data', timeout: 10 }),
+      widget.http.request({ path: '/api/data' }),
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    for (const result of results) {
+      expect(result.status).toBe('rejected');
+      expect(result.reason.abortReason.name).toBe('TimeoutError');
+    }
+    expect(widget.$in.httpClient.pendingRequests.size).toBe(0);
   });
 
   it('should clean up pendingRequests after successful request', async () => {

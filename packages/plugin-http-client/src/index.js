@@ -61,61 +61,77 @@ function httpClientAPI() {
           ...requestConfig,
         };
         const transformers = request.transformers;
+        const onSettled = [...(request.onSettled ?? [])];
+        request.onSettled = onSettled;
 
-        [request, response] = await runTransformers(
-          widget,
-          transformers,
-          'transformRequest',
-          request,
-          response,
-        );
-
-        if (!response) {
+        try {
+          [request, response] = await runTransformers(
+            widget,
+            transformers,
+            'transformRequest',
+            request,
+            response,
+          );
           try {
-            response = await widget.$dependencies.fetch(request.url, request);
-          } catch (error) {
-            let [transformedError, transformedRequest] = await runTransformers(
+            if (!response) {
+              response = await widget.$dependencies.fetch(request.url, request);
+            }
+            [request, response] = await runTransformers(
+              widget,
+              transformers,
+              'transformResponse',
+              request,
+              response,
+            );
+          } catch (failure) {
+            let error = failure;
+            const { signal } = request;
+            if (response && !signal?.aborted) throw error;
+            const aborted = signal?.aborted;
+            if (aborted) {
+              // Fetch may reject with the caller's own (possibly frozen) reason.
+              const abort = new Error(error?.message ?? 'Request aborted');
+              abort.name =
+                signal.reason?.name === 'TimeoutError'
+                  ? 'TimeoutError'
+                  : 'AbortError';
+              abort.abortReason = signal.reason;
+              error = abort;
+            }
+            [error, request] = await runTransformers(
               widget,
               transformers,
               'transformError',
               error,
               request,
             );
-            transformedError.cause = {
-              request: transformedRequest,
-              response: null,
-            };
-            // keep compatibility
-            transformedError.request = transformedRequest;
-            transformedError.response = null;
+            if (aborted) error.abortReason = signal.reason;
+            error.cause = { request, response: null };
+            error.request = request;
+            error.response = null;
+            throw error;
+          }
 
-            throw transformedError;
+          if (!response.ok) {
+            const error = new Error(
+              `Received ${response.status} status code when requesting ${request.url}`,
+              { cause: { request, response } },
+            );
+            error.request = request;
+            error.response = response;
+            throw error;
+          }
+
+          return { request, response };
+        } finally {
+          for (const callback of onSettled.splice(0)) {
+            try {
+              await callback(request, response);
+            } catch (error) {
+              console.error('HTTP onSettled callback failed:', error);
+            }
           }
         }
-
-        [request, response] = await runTransformers(
-          widget,
-          transformers,
-          'transformResponse',
-          request,
-          response,
-        );
-
-        if (!response.ok) {
-          const error = new Error(
-            `Received ${response.status} status code when requesting ${request.url}`,
-            {
-              cause: { request, response },
-            },
-          );
-          // keep compatibility
-          error.request = request;
-          error.response = response;
-
-          return Promise.reject(error);
-        }
-
-        return { request, response };
       },
     },
   };
@@ -234,25 +250,28 @@ export function transformBody() {
 export function transformTimeout() {
   return {
     async transformRequest(widget, request, response) {
-      let newRequest = { ...request };
+      const { timeout, signal: caller } = request;
+      if (timeout === undefined || caller?.aborted) return [request, response];
 
-      if ('timeout' in request) {
-        const controller = new widget.$dependencies.AbortController();
-        newRequest.signal = controller.signal;
-
-        newRequest.timeoutTimer = setTimeout(() => {
-          controller.abort();
-        }, request.timeout);
+      const controller = new widget.$dependencies.AbortController();
+      let signal = controller.signal;
+      if (caller && typeof AbortSignal.any === 'function') {
+        signal = AbortSignal.any([caller, signal]);
+      } else if (caller) {
+        const forward = () => controller.abort(caller.reason);
+        caller.addEventListener('abort', forward, { once: true });
+        request.onSettled.push(() =>
+          caller.removeEventListener('abort', forward),
+        );
       }
 
-      return [newRequest, response];
-    },
-    async transformResponse(widget, request, response) {
-      if ('timeoutTimer' in request) {
-        clearTimeout(request.timeoutTimer);
-      }
-
-      return [request, response];
+      const timeoutTimer = setTimeout(() => {
+        const reason = new Error('Request timed out');
+        reason.name = 'TimeoutError';
+        controller.abort(reason);
+      }, timeout);
+      request.onSettled.push(() => clearTimeout(timeoutTimer));
+      return [{ ...request, signal, timeoutTimer }, response];
     },
   };
 }
