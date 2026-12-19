@@ -86,8 +86,9 @@ function httpClientAPI() {
           } catch (failure) {
             let error = failure;
             const { signal } = request;
-            if (response && !signal?.aborted) throw error;
             const aborted = signal?.aborted;
+            const malformed = response && failure instanceof HttpError;
+            if (response && !aborted && !malformed) throw error;
             if (aborted) {
               // Fetch may reject with the caller's own (possibly frozen) reason.
               const abort = new Error(error?.message ?? 'Request aborted');
@@ -105,6 +106,7 @@ function httpClientAPI() {
               error,
               request,
             );
+            if (malformed && !aborted) throw error;
             if (aborted) error.abortReason = signal.reason;
             error.cause = { request, response: null };
             error.request = request;
@@ -112,15 +114,7 @@ function httpClientAPI() {
             throw error;
           }
 
-          if (!response.ok) {
-            const error = new Error(
-              `Received ${response.status} status code when requesting ${request.url}`,
-              { cause: { request, response } },
-            );
-            error.request = request;
-            error.response = response;
-            throw error;
-          }
+          if (!response.ok) throw new HttpError(request, response);
 
           return { request, response };
         } finally {
@@ -145,6 +139,19 @@ async function runTransformers(widget, transformers, method, ...rest) {
   }
 
   return rest;
+}
+
+class HttpError extends Error {
+  constructor(request, response, parseError) {
+    const cause = { request, response };
+    if (parseError) cause.parseError = parseError;
+    super(
+      `Received ${response.status} status code when requesting ${request.url}`,
+      { cause },
+    );
+    this.request = request;
+    this.response = response;
+  }
 }
 
 function getFetchAPI() {
@@ -208,7 +215,14 @@ export function transformBody() {
         let body = null;
 
         if (contentType && contentType.includes(CONTENT_TYPE_JSON)) {
-          body = await response.json();
+          try {
+            body = await response.json();
+          } catch (error) {
+            if (response.ok || error?.name !== 'SyntaxError') throw error;
+            const failedResponse = copyResponse(response);
+            failedResponse.body = null;
+            throw new HttpError(request, failedResponse, error);
+          }
         } else {
           body = await response.text();
         }

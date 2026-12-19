@@ -687,6 +687,52 @@ describe('createWidget method with http client plugin', () => {
       expect(settled).toHaveBeenCalledWith(request, cachedResponse);
     });
 
+    it.each([
+      [200, new SyntaxError('Invalid JSON')],
+      [401, new TypeError('Body read failed')],
+    ])('preserves the body error on HTTP %i', async (status, error) => {
+      const transformError = jest.fn();
+      widget.$dependencies.fetch.mockResolvedValueOnce({
+        ...Response,
+        ok: status === 200,
+        status,
+        json: () => Promise.reject(error),
+      });
+
+      await expect(
+        widget.http.request({
+          path: '/data',
+          transformers: [...getDefaultTransformers(), { transformError }],
+        }),
+      ).rejects.toBe(error);
+      expect(transformError).not.toHaveBeenCalled();
+    });
+
+    it('preserves the 401 and original syntax error for malformed JSON', async () => {
+      const parseError = new SyntaxError('Invalid JSON');
+      const transformError = jest.fn((widget, error, request) => [
+        error,
+        request,
+      ]);
+      widget.$dependencies.fetch.mockResolvedValueOnce({
+        ...Response,
+        ok: false,
+        status: 401,
+        json: () => Promise.reject(parseError),
+      });
+      const result = widget.http.request({
+        path: '/private',
+        transformers: [...getDefaultTransformers(), { transformError }],
+      });
+      await expect(result).rejects.toThrow('Received 401 status code');
+      const error = await result.catch((e) => e);
+      expect(error.response).toMatchObject({ status: 401, body: null });
+      expect(error.cause.response).toBe(error.response);
+      expect(error.cause.request).toBe(error.request);
+      expect(error.cause.parseError).toBe(parseError);
+      expect(transformError).toHaveBeenCalledWith(widget, error, error.request);
+    });
+
     it.each([401, 500])(
       'rejects HTTP %i and settles with the parsed error body',
       async (status) => {

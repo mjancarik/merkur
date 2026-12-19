@@ -290,6 +290,27 @@ describe('internalCacheTransformer', () => {
     expect(result2.response.cached).toBe(true);
   });
 
+  it('rejects both callers when a shared 401 has malformed JSON', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('{', {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const results = await Promise.allSettled([
+      widget.http.request({ path: '/api/data' }),
+      widget.http.request({ path: '/api/data' }),
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(widget.$in.httpClient.pendingRequests.size).toBe(0);
+    expect(widget.$in.httpClient.cache.size).toBe(0);
+    for (const result of results) {
+      expect(result.status).toBe('rejected');
+      expect(result.reason.response.status).toBe(401);
+      expect(result.reason.cause.parseError.name).toBe('SyntaxError');
+    }
+  });
+
   it('rejects pending callers when the shared body read times out', async () => {
     fetchMock.mockImplementationOnce((url, { signal }) => ({
       ...makeResponse(),

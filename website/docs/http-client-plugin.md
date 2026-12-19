@@ -233,6 +233,11 @@ When the server replies with a status outside the 2xx range, `http.request()` re
 - `error.response` — the response with a parsed `body` (JSON or text, depending on `Content-Type`)
 - `error.cause` — `{ request, response }` following the standard [Error cause](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause) pattern
 
+If a non-2xx response contains malformed JSON, `error.response.status` still
+holds the HTTP status, `error.response.body` is `null`, and
+`error.cause.parseError` holds the original `SyntaxError`. Malformed JSON on
+a successful response still rejects with the parsing error itself.
+
 ```javascript
 try {
   await widget.http.request({ path: '/resource' });
@@ -459,9 +464,14 @@ the request's result or original error.
 
 ### transformError
 
-Called when fetch throws or cancellation interrupts response reading. Receives `(widget, error, request)` and must return `[error, request]`. The error is always re-thrown after all `transformError` handlers run — this hook is intended for side-effects such as cleanup, logging, or notifying other parts of the system. It is **not** called for non-2xx HTTP responses (those go through `transformResponse` and are rejected afterwards).
+Called when fetch throws, cancellation interrupts response reading, or the
+built-in JSON parser encounters malformed JSON on a non-2xx response. Receives
+`(widget, error, request)` and must return `[error, request]`. The client
+rethrows the error after the handlers run. For malformed error JSON, handlers
+receive the HTTP error with `error.cause.parseError`. Other non-2xx responses
+continue through `transformResponse` without calling this hook.
 
-After all `transformError` handlers run, the thrown error is enriched with:
+For fetch and cancellation errors, the thrown error is enriched with:
 - `error.cause` — `{ request, response: null }` following the standard [Error cause](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause) pattern
 - `error.request` — the fully-transformed request object (backward compatibility)
 - `error.response` — `null` (backward compatibility, mirrors the shape of HTTP-status errors)
