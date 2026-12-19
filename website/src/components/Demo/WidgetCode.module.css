@@ -1,0 +1,62 @@
+.reader {
+  --ifm-tabs-color: var(--home-muted);
+  --ifm-tabs-color-active: var(--home-ink);
+  --ifm-tabs-color-active-border: var(--home-accent);
+  --ifm-hover-overlay: var(--home-sage);
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+  border: 1px solid var(--home-border);
+  background: var(--home-surface);
+  border-radius: 1.5rem;
+  padding: clamp(0.875rem, 3vw, 2rem);
+  margin-bottom: 2.5rem;
+}
+
+.reader:focus-visible,
+.reader :focus-visible {
+  outline: 2px solid var(--home-ink);
+  outline-offset: 2px;
+}
+
+.heading,
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.heading {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.heading h2 {
+  margin: 0;
+}
+
+.heading button {
+  cursor: pointer;
+  color: inherit;
+  background: var(--home-sage);
+  border: 1px solid var(--home-border);
+  border-radius: 0.625rem;
+  padding: 0.625rem 1rem;
+  font: inherit;
+}
+
+.reader :global(.tabs) {
+  flex-wrap: wrap;
+}
+
+.reader :global(.tabs__item) {
+  padding: 0.7rem clamp(0.4rem, 2vw, 1.25rem);
+}
+
+.reader pre {
+  max-height: 65vh;
+}
+
+.links {
+  border-top: 1px solid var(--home-border);
+  padding-top: 1rem;
+}
