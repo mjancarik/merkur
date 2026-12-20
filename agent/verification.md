@@ -2,9 +2,10 @@
 
 ## Environment and commands
 
-Use Node.js **24** as pinned in `.nvmrc`. From the repository root, run
-`nvm use` or `fnm use`, whichever manager is available. Assume the fixed
-toolchain; do not add compatibility workarounds for other versions. The normal
+Use Node.js **24** as pinned in `.nvmrc`. If Node 24 is already active,
+run npm directly. Otherwise, from the repository root, run `nvm use` or
+`fnm use`, whichever manager is available. Assume the fixed toolchain;
+do not add compatibility workarounds for other versions. The normal
 root setup is `npm ci`; its `postinstall` builds the Nx packages. Do not install
 dependencies unnecessarily or run `npm install` inside packages.
 
@@ -18,6 +19,15 @@ runner directly.
 - Start with the narrowest relevant command. Available targets: `agent:lint`,
   `agent:build`, `agent:test`, `agent:smoke` and `agent:es`. For example:
   `npm run agent:test -- --projects=@merkur/core`.
+- To run a package's own build or tests, or lint its JavaScript without Nx,
+  forward the workspace selector to npm. Build dependencies first if needed:
+
+  ```bash
+  npm run agent:build:workspace -- --workspace=@merkur/plugin-http-client
+  npm run agent:test:workspace -- --workspace=@merkur/plugin-http-client
+  npm run agent:lint:workspace -- --workspace=@merkur/plugin-http-client
+  ```
+
 - Follow the surrounding Jest conventions: `__tests__`, `*.spec.js` or
   `*.test.js`. Cover changed behavior and relevant failure cases. Follow the
   [test-first workflow](workflow.md#bug-fixes-test-first) for bugs.
