@@ -34,15 +34,18 @@ export interface HttpClientConfig {
 }
 
 export type HttpSettledCallback = (
-  request: HttpRequest,
+  request: HttpSettledRequest,
   response: HttpResponse | null,
 ) => void | Promise<void>;
 
-/** Internal request object — evolves as it passes through the transformer pipeline. */
-export interface HttpRequest extends HttpClientConfig {
-  url: string;
+/** The request stage may fail before a URL is available. */
+interface HttpSettledRequest extends HttpClientConfig {
   onSettled: HttpSettledCallback[];
   timeoutTimer?: ReturnType<typeof setTimeout>;
+}
+
+export interface HttpRequest extends HttpSettledRequest {
+  url: string;
 }
 
 export interface HttpResponse<T = any> {

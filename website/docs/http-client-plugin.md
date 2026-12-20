@@ -450,13 +450,15 @@ setDefaultConfig(widget, {
 ### onSettled
 
 Each request gets its own callback array. Transformers can register work with
-`request.onSettled.push(callback)`. The client awaits callbacks in registration
-order on success and failure, passing `(request, response)`. If a transformer
+`request.onSettled.push(callback)`. On success and failure, the timeout transformer
+clears its timer and removes any fallback abort listener before the client
+awaits user callbacks in registration order, passing `(request, response)`.
+If a transformer
 throws, callbacks receive the values from the start of that stage, not partial
-results from earlier transformers in the same stage. The response is `null`
+results from earlier transformers in the same stage. If the request stage
+fails, `request.url` may be undefined. The response is `null`
 if none was received. When returning a new request, preserve `onSettled`
-by spreading the original request. The timeout transformer
-uses this hook to release its timer and any fallback abort listener.
+by spreading the original request.
 
 If a callback throws or rejects, the client logs the error with `console.error`
 and continues with the remaining callbacks. Callback failures never replace

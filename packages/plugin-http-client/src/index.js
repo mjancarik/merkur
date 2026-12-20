@@ -275,7 +275,7 @@ export function transformTimeout() {
       } else if (caller) {
         const forward = () => controller.abort(caller.reason);
         caller.addEventListener('abort', forward, { once: true });
-        request.onSettled.push(() =>
+        request.onSettled.unshift(() =>
           caller.removeEventListener('abort', forward),
         );
       }
@@ -285,7 +285,7 @@ export function transformTimeout() {
         reason.name = 'TimeoutError';
         controller.abort(reason);
       }, timeout);
-      request.onSettled.push(() => clearTimeout(timeoutTimer));
+      request.onSettled.unshift(() => clearTimeout(timeoutTimer));
       return [{ ...request, signal, timeoutTimer }, response];
     },
   };

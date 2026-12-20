@@ -517,11 +517,20 @@ describe('createWidget method with http client plugin', () => {
       expect(jest.getTimerCount()).toBe(0);
     });
 
-    it('removes the fallback listener after a failed body read', async () => {
+    it('clears the timeout before awaiting a slow settlement callback', async () => {
+      widget.$dependencies.fetch = jest.fn(() => Response);
+      const { request } = await widget.http.request({
+        timeout: 10,
+        onSettled: [async () => jest.advanceTimersByTimeAsync(20)],
+      });
+      expect(request.signal.aborted).toBe(false);
+    });
+
+    it('removes the fallback listener before settling a failed body read', async () => {
       const any = AbortSignal.any;
       const caller = new AbortController();
       const failure = new SyntaxError('Invalid JSON');
-      const settled = jest.fn();
+      const settled = jest.fn(() => caller.abort());
       const response = { ...Response, json: () => Promise.reject(failure) };
       widget.$dependencies.fetch = jest.fn(() => response);
       try {
@@ -531,7 +540,6 @@ describe('createWidget method with http client plugin', () => {
         ).rejects.toBe(failure);
         const request = widget.$dependencies.fetch.mock.calls[0][1];
         expect(settled).toHaveBeenCalledWith(request, response);
-        caller.abort();
         expect(request.signal.aborted).toBe(false);
         expect(jest.getTimerCount()).toBe(0);
       } finally {
@@ -559,6 +567,7 @@ describe('createWidget method with http client plugin', () => {
         expect.objectContaining({ marker: 'original' }),
         null,
       );
+      expect(settled.mock.calls[0][0].url).toBeUndefined();
       expect(jest.getTimerCount()).toBe(0);
     });
 
