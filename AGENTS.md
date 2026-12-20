@@ -1,4 +1,4 @@
-# Merkur agent instructions
+ # Merkur agent instructions
 
 Read the applicable guides before starting. Follow all matching routes.
 
