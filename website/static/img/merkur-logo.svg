@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="650" viewBox="0 0 100 100">
+  <path fill="#e33125" d="M8 27L23 12L50 39L77 12L92 27L50 69Z M7 43L29 65V91L7 69Z M71 65L93 43V69L71 91Z"/>
+  <path fill="#b91e19" d="M8 27L23 12V42Z M23 42L50 69V39Z M77 12V42L50 69L92 27Z M7 43L22 58V84L7 69Z M71 65L86 50V76L71 91Z"/>
+  <path fill="#ef4233" d="M77 12L92 27L77 42Z"/>
+</svg>

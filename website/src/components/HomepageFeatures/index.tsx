@@ -1,85 +1,118 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
+import Link from '@docusaurus/Link';
 import Heading from '@theme/Heading';
 import styles from './styles.module.css';
 
 type FeatureItem = {
+  label: string;
   title: string;
-  description: ReactNode;
+  description: string;
+  linkLabel: string;
+  to: string;
+  tone: 'sage' | 'peach' | 'blue';
+  outlined?: boolean;
 };
 
-const FeatureList: FeatureItem[] = [
+const featureList: FeatureItem[] = [
   {
-    title: 'Flexible',
-    description: (
-      <>
-        You can pick your favorite framework(Vue, Angular, Ember) or templating
-        engine(Preact, uhtml, Svelte, vanilla).
-      </>
-    ),
+    label: '01 / Lightweight',
+    title: 'A tiny core. A focused start.',
+    description:
+      'Build a button, a section, or an entire page. Keep the foundation small and modular.',
+    linkLabel: 'Meet Merkur',
+    to: '/docs/intro',
+    tone: 'sage',
   },
   {
-    title: 'Usable',
-    description: (
-      <>
-        Merkur widgets work with a multi - page application built with jQuery or
-        a single - page application, as well as an isomorphic application.
-      </>
-    ),
+    label: '02 / Plugin composition',
+    title: 'Only the pieces you need.',
+    description:
+      'Add routing, data fetching, events, and more. Compose existing plugins or create your own.',
+    linkLabel: 'Explore plugins',
+    to: '/docs/plugins',
+    tone: 'peach',
   },
   {
-    title: 'SSR - ready',
-    description: (
-      <>
-        Website load time is a critical usability factor for your users. Merkur
-        speeds up loading by including server - side rendering out of the box.
-      </>
-    ),
+    label: '03 / SSR ready',
+    title: 'HTML first. Interaction follows.',
+    description:
+      'Render your widget on the server. Include its HTML, then hydrate in the browser.',
+    linkLabel: 'See the SSR flow',
+    to: '/docs/integration-with-app#hydrate-server-side-rendering-widget-mpa',
+    tone: 'blue',
   },
   {
-    title: 'Extensible',
-    description: (
-      <>
-        All base functionality is defined as plugins, and adding your own is a
-        matter of creating a single file.
-      </>
-    ),
+    label: '04 / Rendering freedom',
+    title: 'Your view. Your choice.',
+    description:
+      'Use Preact, Svelte, µhtml, or vanilla JavaScript. Start with a template or add your own.',
+    linkLabel: 'Choose your starting point',
+    to: '/docs/getting-started',
+    tone: 'sage',
+    outlined: true,
   },
   {
-    title: 'Configurable',
-    description: (
-      <>
-        You have control over merkur.config.mjs file to set build, devServer,
-        server, etc.
-      </>
-    ),
+    label: '05 / Existing-stack integration',
+    title: 'Fit in. Skip the rewrite.',
+    description:
+      'Integrate with React, an SPA, or a server page. Your host can stay in PHP, Python, or Java.',
+    linkLabel: 'Explore app integration',
+    to: '/docs/integration-with-app',
+    tone: 'peach',
+    outlined: true,
   },
   {
-    title: 'Tiny',
-    description: <>Merkur is less than 1, 2 kB minified + gzipped.</>,
+    label: '06 / Custom elements',
+    title: 'Your widget. An HTML element.',
+    description:
+      "Register a custom element with Shadow DOM. A client-side option when you don't need SSR.",
+    linkLabel: 'Use a custom element',
+    to: '/docs/register-custom-element',
+    tone: 'blue',
+    outlined: true,
   },
 ];
 
-function Feature({ title, description }: FeatureItem) {
+function Feature({
+  label,
+  title,
+  description,
+  linkLabel,
+  to,
+  tone,
+  outlined,
+}: FeatureItem) {
   return (
-    <div className={clsx('col col--4')}>
-      <div className='text--center padding-horiz--md'>
-        <Heading as='h3'>{title}</Heading>
-        <p>{description}</p>
-      </div>
-    </div>
+    <article
+      className={clsx(styles.card, styles[tone], outlined && styles.outlined)}
+    >
+      <p className={styles.label}>{label}</p>
+      <Heading as='h3'>{title}</Heading>
+      <p className={styles.description}>{description}</p>
+      <Link to={to}>
+        {linkLabel} <span aria-hidden='true'>&#8594;</span>
+      </Link>
+    </article>
   );
 }
 
 export default function HomepageFeatures(): ReactNode {
   return (
-    <section className={styles.features}>
-      <div className='container'>
-        <div className='row'>
-          {FeatureList.map((props, idx) => (
-            <Feature key={idx} {...props} />
-          ))}
-        </div>
+    <section
+      className={styles.features}
+      aria-label='Merkur capabilities'
+    >
+      <div className={styles.heading}>
+        <Heading as='h2' id='features'>
+          Everything you need. Nothing you don&apos;t.
+        </Heading>
+        <p>Built from small, purposeful pieces.</p>
+      </div>
+      <div className={styles.grid}>
+        {featureList.map((feature) => (
+          <Feature key={feature.label} {...feature} />
+        ))}
       </div>
     </section>
   );

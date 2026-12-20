@@ -34,6 +34,23 @@ npm run dev // Point your browser at http://localhost:4444/
 
 To check out [live demo](https://merkur.js.org/demo) and [docs](https://merkur.js.org/docs), visit [https://merkur.js.org](https://merkur.js.org).
 
+## Brand assets
+
+The Merkur logo is **Precision Fold**. Its vector source is
+[`images/merkur-logo.svg`](https://github.com/mjancarik/merkur/blob/master/images/merkur-logo.svg), with a matching copy in
+[`website/static/img/merkur-logo.svg`](https://github.com/mjancarik/merkur/blob/master/website/static/img/merkur-logo.svg).
+Keep both SVGs and their transparent 650 x 650 PNG exports in sync. The existing
+PNG URLs remain available for package READMEs and external consumers.
+
+Use the single-color silhouette in
+[`website/static/img/favicon.svg`](https://github.com/mjancarik/merkur/blob/master/website/static/img/favicon.svg) at small sizes.
+The website serves its ICO export, containing 16, 32, and 48 pixel sizes.
+Preserve the logo's proportions and transparent background.
+
+Validate website changes with `npm run agent:website:build` and
+`npm run agent:website:typecheck`. These checks are separate from
+`npm run agent:verify`.
+
 ## Contribution
 
 Contribute to this project via [Pull-Requests](https://github.com/mjancarik/merkur/pulls).

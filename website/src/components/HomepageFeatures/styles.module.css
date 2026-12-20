@@ -1,11 +1,116 @@
 .features {
-  display: flex;
-  align-items: center;
-  padding: 2rem 0;
-  width: 100%;
+  padding: 1.5rem 0 3.5rem;
 }
 
-.featureSvg {
-  height: 200px;
-  width: 200px;
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-bottom: 1.75rem;
+}
+
+.heading h2 {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1.5rem);
+  margin: 0;
+  font-size: clamp(1.75rem, 2.5vw, 2.125rem);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.heading p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--home-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.5rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: var(--card-background);
+  color: var(--card-ink);
+}
+
+.sage {
+  --card-background: var(--home-sage);
+  --card-subtle: var(--home-sage-subtle);
+  --card-ink: var(--home-sage-ink);
+}
+
+.peach {
+  --card-background: var(--home-peach);
+  --card-subtle: var(--home-peach-subtle);
+  --card-ink: var(--home-peach-ink);
+}
+
+.blue {
+  --card-background: var(--home-blue);
+  --card-subtle: var(--home-blue-subtle);
+  --card-ink: var(--home-blue-ink);
+}
+
+.outlined {
+  border-color: var(--home-border);
+  background: var(--card-subtle);
+}
+
+.label {
+  margin: 0 0 1rem;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.625rem;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.card h3 {
+  margin: 0 0 0.75rem;
+  color: var(--home-ink);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
+}
+
+.description {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.card a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  margin-top: auto;
+  color: var(--card-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.card a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 996px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }
