@@ -73,6 +73,7 @@ function httpClientAPI() {
             response,
           );
           try {
+            if (request.signal?.aborted) throw request.signal.reason;
             if (!response) {
               response = await widget.$dependencies.fetch(request.url, request);
             }
