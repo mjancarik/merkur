@@ -694,6 +694,15 @@ for (const packageName of [
       assert.equal(result.jsxImportSource, 'preact');
       assert.equal(result.jsx, 'automatic');
     }
+    if (packageName === '@merkur/svelte') {
+      assert.equal(result.conditions.includes('browser'), false);
+      assert.equal(result.mainFields.includes('browser'), false);
+      const client = handlers.get('build')({
+        build,
+        config: { isServer: false },
+      });
+      assert.equal(client.conditions.includes('browser'), true);
+    }
     if (packageName === '@merkur/uhtml') {
       assert.ok(result.external.includes('ucontent'));
     }

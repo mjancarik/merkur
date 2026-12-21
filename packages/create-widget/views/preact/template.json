@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@merkur/preact": "1.0.3",
-    "preact": "^10.29.1"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.5.0",

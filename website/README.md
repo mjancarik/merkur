@@ -2,6 +2,10 @@
 
 This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
 
+Use Node.js 24 for local development. The website has a separate lockfile;
+install its dependencies with `npm ci --prefix website`. Its Docusaurus 3.10
+build deliberately keeps Webpack rather than opting into Rspack.
+
 ## Homepage
 
 The homepage uses the **Bright by Composition** design and the Precision Fold

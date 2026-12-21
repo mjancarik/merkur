@@ -38,8 +38,7 @@ function applySvelteWeb(config) {
       options: {
         compilerOptions: {
           dev: webpackMode,
-          generate: 'dom',
-          hydratable: true,
+          generate: 'client',
         },
         emitCss: true,
         hotReload: false,
@@ -57,10 +56,9 @@ function applySvelteNode(config) {
       loader: 'svelte-loader',
       options: {
         compilerOptions: {
-          css: false,
-          generate: 'ssr',
+          css: 'external',
+          generate: 'server',
           dev: webpackMode,
-          hydratable: true,
         },
       },
     },

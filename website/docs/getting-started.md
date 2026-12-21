@@ -45,8 +45,13 @@ handlers, an error view, and a slot example.
 <Tabs groupId="starter-view" defaultValue="preact">
   <TabItem value="preact" label="Preact">
 
-`--view preact` uses JSX components. The starter passes widget state as props
-and exposes widget methods to child components through Preact context.
+`--view preact` uses Preact 11 and JSX. The starter passes widget state as props
+and exposes widget methods to child components through Preact context. When
+upgrading an existing widget, update `preact` and `@merkur/preact` together
+and rebuild both the server and client bundles.
+
+If your widget's Jest tests load modules as CommonJS, configure its
+transformer to process Preact's `.mjs` files. New starters do this for you.
 
 ```jsx
 function View(widget) {
@@ -76,7 +81,8 @@ function Counter(widget) {
   <TabItem value="svelte" label="Svelte">
 
 `--view svelte` uses Svelte components and stores provided through Svelte
-context:
+context. `@merkur/svelte` 2 uses Svelte 5, and legacy component syntax
+(`export let`, `$:`, and `on:click`) still works:
 
 ```svelte
 <script>
@@ -89,6 +95,18 @@ context:
 <p>Count: {$state.counter}</p>
 <button on:click={widget.onClick}>Increase</button>
 ```
+
+When upgrading an existing Svelte widget to `@merkur/svelte` 2, rebuild the
+server and client bundles together. Keep Svelte's hydration comments in the HTML
+your host inserts.
+
+Keep your `@merkur/svelte/cli` configuration. If you set compiler options
+yourself, use `generate: 'client'` or `'server'` and remove `hydratable`.
+If you still build an ES9 bundle with Webpack, upgrade `@merkur/tool-webpack`
+alongside the adapter so the build transpiles the Svelte 5 runtime.
+
+Use Node.js 24. If you use the CommonJS adapter entries on Node.js 20 or 22,
+use at least 20.19 or 22.12, respectively, to load Svelte's ES modules.
 
   </TabItem>
   <TabItem value="vanilla" label="Vanilla">

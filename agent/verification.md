@@ -8,6 +8,10 @@ toolchain; do not add compatibility workarounds for other versions. The normal
 root setup is `npm ci`; its `postinstall` builds the Nx packages. Do not install
 dependencies unnecessarily or run `npm install` inside packages.
 
+When npm reports a peer conflict for versions that satisfy the peer range,
+check whether a configured minimum release age excludes the requested version.
+Use an eligible release rather than bypassing age or peer checks.
+
 Run project tasks from the repository root using **only `npm run agent:*`**
 scripts from [package.json](../package.json). If a command is missing, propose
 an `agent:*` wrapper rather than invoking Nx, a package script or another task
@@ -21,6 +25,9 @@ runner directly.
 - Follow the surrounding Jest conventions: `__tests__`, `*.spec.js` or
   `*.test.js`. Cover changed behavior and relevant failure cases. Follow the
   [test-first workflow](workflow.md#bug-fixes-test-first) for bugs.
+- The monorepo and `@merkur/tools` use Jest 30. Use the `node` environment
+  for server-only tests and jsdom for browser tests instead of replacing its
+  `window` or `document` globals.
 - Run `npm run agent:verify` for the final local gate. It runs lint, builds,
   published-output smoke tests, package tests and ES version checks without
   the Nx cache. **It does not verify the website or release workflows.**

@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { JSDOM } = require('jsdom');
 
 async function withTempDirectory(callback) {
@@ -545,11 +546,17 @@ async function assertAdapterServerBehavior(adapter, packageName, component) {
       View: () => h('p', null, widget.props.label),
     });
   } else if (packageName === '@merkur/svelte') {
-    viewFactory = async () => ({
-      View: {
-        render: ({ props }) => ({ html: `<p>${props.label}</p>` }),
-      },
+    const { compile } = require('svelte/compiler');
+    const { js } = compile(
+      '<script>export let props;</script><p>{props.label}</p>',
+      { generate: 'server' },
+    );
+    const View = await withTempDirectory(async (directory) => {
+      const file = path.join(directory, 'view.mjs');
+      fs.writeFileSync(file, js.code);
+      return (await import(pathToFileURL(file))).default;
     });
+    viewFactory = async () => ({ View });
   } else {
     viewFactory = async (widget) => ({
       View: () => `<p>${widget.props.label}</p>`,
@@ -570,7 +577,17 @@ async function assertAdapterServerBehavior(adapter, packageName, component) {
   });
   const widget = await createWidget({ props: { label: 'SSR output' } });
   const mountResult = await widget.mount();
-  assert.equal(mountResult.html, '<p>SSR output</p>');
+  if (packageName === '@merkur/svelte') {
+    await withDom((window) => {
+      window.document.body.innerHTML = mountResult.html;
+      assert.equal(
+        window.document.querySelector('p')?.textContent,
+        'SSR output',
+      );
+    });
+  } else {
+    assert.equal(mountResult.html, '<p>SSR output</p>');
+  }
 }
 
 async function assertAdapterClientBehavior(adapter, packageName) {
