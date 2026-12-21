@@ -1,6 +1,6 @@
 ---
 sidebar_position: 20
-title: @esmj/dom adapter
+title: '@esmj/dom adapter'
 description: Use @esmj/dom with Merkur as a client-only renderer
 ---
 
