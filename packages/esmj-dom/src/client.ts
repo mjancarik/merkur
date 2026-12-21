@@ -540,6 +540,7 @@ export function createEsmjDomWidget<
         const currentView = containers.get(container);
 
         if (
+          !isError &&
           currentView?.View === selectedView &&
           currentView.isError === isError
         ) {
