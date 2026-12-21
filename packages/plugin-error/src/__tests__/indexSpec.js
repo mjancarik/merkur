@@ -106,7 +106,7 @@ describe('renderContent', () => {
 
     renderContent(widgetMock, methodMock, renderProperties);
 
-    expect(methodMock).toBeCalled();
+    expect(methodMock).toHaveBeenCalled();
   });
 });
 
@@ -135,7 +135,7 @@ describe('setErrorInfo', () => {
       setErrorInfo(widgetMock, err);
 
       expect(widgetMock.error).toMatchObject(expectedObject);
-      expect(widgetMock.emit).toBeCalledWith(ERROR_EVENTS.ERROR, {
+      expect(widgetMock.emit).toHaveBeenCalledWith(ERROR_EVENTS.ERROR, {
         error: err,
       });
     }

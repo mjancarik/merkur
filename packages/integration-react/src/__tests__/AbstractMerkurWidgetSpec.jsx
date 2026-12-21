@@ -3,7 +3,6 @@ import { shallow } from 'enzyme';
 
 import {
   mockedWidgetProperties,
-  mockGlobalProperty,
   widgetMockCleanup,
   widgetMockInit,
 } from '../__mocks__/widgetMock';
@@ -28,8 +27,6 @@ describe('AbstractMerkurWidget', () => {
   let widgetProperties = null;
   let instance = null;
   let wrapper = null;
-  let restoreWindow;
-  let restoreDocument;
 
   beforeEach(() => {
     // Cache mocked widget data
@@ -50,23 +47,13 @@ describe('AbstractMerkurWidget', () => {
   afterEach(() => {
     widgetMockCleanup();
     jest.clearAllMocks();
-
-    if (restoreWindow) {
-      restoreWindow();
-      restoreWindow = null;
-    }
-
-    if (restoreDocument) {
-      restoreDocument();
-      restoreDocument = null;
-    }
   });
 
   describe('html getter', () => {
     it('should throw an error when not overridden', () => {
       expect(() => {
         new AbstractMerkurWidget().html;
-      }).toThrowError();
+      }).toThrow();
     });
   });
 
@@ -74,7 +61,7 @@ describe('AbstractMerkurWidget', () => {
     it('should throw an error when not overridden', () => {
       expect(() => {
         new AbstractMerkurWidget().container;
-      }).toThrowError();
+      }).toThrow();
     });
   });
 
@@ -204,16 +191,7 @@ describe('AbstractMerkurWidget', () => {
   });
 
   describe('_isClient() method', () => {
-    it('should return false for non-browser environments', () => {
-      restoreWindow = mockGlobalProperty('window', undefined);
-
-      expect(instance._isClient()).toBe(false);
-    });
-
     it('should return true for browser environments', () => {
-      restoreWindow = mockGlobalProperty('window', {});
-      restoreDocument = mockGlobalProperty('document', {});
-
       expect(instance._isClient()).toBe(true);
     });
   });

@@ -28,16 +28,17 @@ export default function ({ emitter, EMITTER_EVENTS, cliConfig }) {
     function defaultBuild({ build, config }) {
       build = {
         ...build,
-        mainFields: ['svelte', 'browser', 'module', 'main'],
-        conditions: ['svelte', 'browser'],
+        mainFields: config.isServer
+          ? ['svelte', 'module', 'main']
+          : ['svelte', 'browser', 'module', 'main'],
+        conditions: config.isServer ? ['svelte'] : ['svelte', 'browser'],
         plugins: [
           ...build.plugins,
           sveltePlugin({
             compilerOptions: {
               dev: cliConfig.watch,
-              generate: config.isServer ? 'ssr' : 'dom',
-              hydratable: true,
-              css: !config.isServer,
+              generate: config.isServer ? 'server' : 'client',
+              css: config.isServer ? 'external' : 'injected',
             },
             cache: cliConfig.watch,
           }),

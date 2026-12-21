@@ -187,13 +187,14 @@ describe('MerkurSlot component methods', () => {
     it('should return container element', () => {
       jest.spyOn(instance, '_isClient').mockReturnValue(true);
 
-      delete global.document;
-      global.document = {
-        querySelector: () => 'container-element',
-        addEventListener: () => {},
-      };
-
-      expect(instance.container).toBe('container-element');
+      const container = document.createElement('div');
+      container.className = 'headline';
+      document.body.append(container);
+      try {
+        expect(instance.container).toBe(container);
+      } finally {
+        container.remove();
+      }
     });
 
     it('should return null on server', () => {

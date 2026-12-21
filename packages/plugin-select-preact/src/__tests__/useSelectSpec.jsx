@@ -81,7 +81,7 @@ describe('useSelect', () => {
     );
   });
 
-  it('should unsubscribe on unmount', () => {
+  it('should unsubscribe on unmount', async () => {
     const selector = (state) => ({ count: state.count });
     const { unmount } = render(
       <SelectProvider widget={widget}>
@@ -89,7 +89,7 @@ describe('useSelect', () => {
       </SelectProvider>,
     );
     const cb = listeners[WIDGET_UPDATE_EVENT];
-    unmount();
+    await act(async () => unmount());
     expect(widget.off).toHaveBeenCalledWith(WIDGET_UPDATE_EVENT, cb);
   });
 

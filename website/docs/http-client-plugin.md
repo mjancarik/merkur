@@ -85,7 +85,7 @@ try {
     console.log(error.response.status); // 500
     console.log(error.response.body); // { data: 'error message' }
   } else {
-    // Network/timeout error – the fetch never received a response.
+    // Network failure or cancellation during fetch or body reading.
     // The error is enriched with the original request for diagnostics:
     console.log(error.message);          // e.g. "Failed to fetch"
     console.log(error.request.url);      // http://www.example.com/detail/1
@@ -169,7 +169,9 @@ Merges `newDefaultConfig` shallowly into the widget's existing default request c
 | `headers` | `object \| `[Headers](https://developer.mozilla.org/en-US/docs/Web/API/Headers)`` | `{}` | Request headers — plain objects and `Headers` instances are both accepted |
 | `query` | `object` | `{}` | Key/value pairs encoded as query string |
 | `body` | `any` | — | Request body; serialized to JSON when `Content-Type` is `application/json` (set automatically for body-bearing methods — overridable) |
-| `timeout` | `number` | `15000` | Abort timeout in milliseconds |
+| `signal` | `AbortSignal` | — | Caller cancellation signal |
+| `timeout` | `number` | `15000` | Deadline in milliseconds, including response body reading; `undefined` disables the timer |
+| `onSettled` | `Function[]` | `[]` | Callbacks invoked with the request and response on success or failure |
 | `transformers` | `Array` | built-ins | Transformer pipeline (see [Built-in transformers](#built-in-transformers)) |
 | *(fetch options)* | | | Any option accepted by the native [fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#Supplying_request_options) (e.g. `credentials`, `mode`, `cache`) |
 
@@ -231,6 +233,11 @@ When the server replies with a status outside the 2xx range, `http.request()` re
 - `error.response` — the response with a parsed `body` (JSON or text, depending on `Content-Type`)
 - `error.cause` — `{ request, response }` following the standard [Error cause](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause) pattern
 
+If a non-2xx response contains malformed JSON, `error.response.status` still
+holds the HTTP status, `error.response.body` is `null`, and
+`error.cause.parseError` holds the original `SyntaxError`. Malformed JSON on
+a successful response still rejects with the parsing error itself.
+
 ```javascript
 try {
   await widget.http.request({ path: '/resource' });
@@ -243,7 +250,7 @@ try {
 
 ### Network and timeout errors reject the promise
 
-When `fetch` itself throws (DNS failure, connection refused, request aborted due to timeout, etc.), `http.request()` rejects after running all `transformError` handlers. The thrown error is enriched with:
+When `fetch` throws or cancellation interrupts reading the body, `http.request()` rejects after running all `transformError` handlers. The thrown error is enriched with:
 
 - `error.request` — the fully-transformed request object
 - `error.response` — `null`
@@ -373,17 +380,17 @@ console.log(r.url); // https://cdn.example.com/asset.json
 
 Enforces a request timeout using the [AbortController API](https://developer.mozilla.org/en-US/docs/Web/API/AbortController).
 
-**`transformRequest`** — When `timeout` is present in the request config, creates an `AbortController`, attaches `controller.signal` to the request, and starts a `setTimeout` that calls `controller.abort()` after `timeout` milliseconds.
+**`transformRequest`** — Combines the caller's `signal` with the timeout. The first cancellation wins. `error.abortReason` contains the original reason supplied to `abort()` or an error named `TimeoutError` if the deadline expired. Setting `timeout: undefined` leaves the caller's signal intact.
 
-**`transformResponse`** — Clears the timeout timer so it does not fire after a successful response.
+The timer stays active while the built-in body transformer reads JSON or text. It cannot interrupt synchronous JavaScript. If you return a raw `Response`, you own the deadline for reading it after `request()` resolves. Custom asynchronous transformers must observe the signal themselves.
 
 ```javascript
 // Per-request timeout override:
 try {
   await widget.http.request({ path: '/slow-endpoint', timeout: 2000 });
 } catch (error) {
-  // AbortError — request was aborted after 2 s
-  console.log(error.message); // "The operation was aborted"
+  if (error.abortReason?.name !== 'TimeoutError') throw error;
+  console.log(error.abortReason.message); // "Request timed out"
 }
 
 // Disable timeout for a single request:
@@ -440,11 +447,33 @@ setDefaultConfig(widget, {
 });
 ```
 
+### onSettled
+
+Each request gets its own callback array. Transformers can register work with
+`request.onSettled.push(callback)`. On success and failure, the timeout transformer
+clears its timer and removes any fallback abort listener before the client
+awaits user callbacks in registration order, passing `(request, response)`.
+If a transformer
+throws, callbacks receive the values from the start of that stage, not partial
+results from earlier transformers in the same stage. If the request stage
+fails, `request.url` may be undefined. The response is `null`
+if none was received. When returning a new request, preserve `onSettled`
+by spreading the original request.
+
+If a callback throws or rejects, the client logs the error with `console.error`
+and continues with the remaining callbacks. Callback failures never replace
+the request's result or original error.
+
 ### transformError
 
-Called when the fetch itself throws (network error, timeout, abort). Receives `(widget, error, request)` and must return `[error, request]`. The error is always re-thrown after all `transformError` handlers run — this hook is intended for side-effects such as cleanup, logging, or notifying other parts of the system. It is **not** called for non-2xx HTTP responses (those go through `transformResponse` and are rejected afterwards).
+Called when fetch throws, cancellation interrupts response reading, or the
+built-in JSON parser encounters malformed JSON on a non-2xx response. Receives
+`(widget, error, request)` and must return `[error, request]`. The client
+rethrows the error after the handlers run. For malformed error JSON, handlers
+receive the HTTP error with `error.cause.parseError`. Other non-2xx responses
+continue through `transformResponse` without calling this hook.
 
-After all `transformError` handlers run, the thrown error is enriched with:
+For fetch and cancellation errors, the thrown error is enriched with:
 - `error.cause` — `{ request, response: null }` following the standard [Error cause](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error/cause) pattern
 - `error.request` — the fully-transformed request object (backward compatibility)
 - `error.response` — `null` (backward compatibility, mirrors the shape of HTTP-status errors)

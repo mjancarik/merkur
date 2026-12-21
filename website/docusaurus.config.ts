@@ -11,7 +11,7 @@ const config: Config = {
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {
-    v4: true, // Improve compatibility with the upcoming Docusaurus v4
+    v4: { fasterByDefault: false },
   },
 
   // Set the production url of your site here
@@ -26,7 +26,7 @@ const config: Config = {
   projectName: 'merkur', // Usually your repo name.
 
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'warn',
+  markdown: { hooks: { onBrokenMarkdownLinks: 'warn' } },
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
@@ -54,13 +54,12 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: 'img/docusaurus-social-card.jpg',
+    image: 'img/merkur-logo.png',
     navbar: {
       title: 'Merkur',
       logo: {
         alt: 'Merkur logo',
-        src: 'img/merkur-logo.png',
+        src: 'img/merkur-logo.svg',
       },
       items: [
         {
@@ -69,16 +68,27 @@ const config: Config = {
           position: 'left',
           label: 'Docs',
         },
+        { to: '/docs/plugins', label: 'Plugins', position: 'left' },
+        {
+          to: '/docs/integration-with-app',
+          label: 'Integrations',
+          position: 'left',
+        },
         { to: '/demo', label: 'Demo', position: 'left' },
         {
           href: 'https://github.com/mjancarik/merkur',
           label: 'GitHub',
           position: 'right',
         },
+        {
+          to: '/docs/getting-started',
+          label: 'Get started',
+          position: 'right',
+          className: 'merkur-navbar-get-started',
+        },
       ],
     },
     footer: {
-      style: 'dark',
       links: [],
       copyright: `Copyright © ${new Date().getFullYear()} Merkur, maintained by mjancarik.`,
     },

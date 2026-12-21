@@ -43,8 +43,8 @@
     "access": "public"
   },
   "dependencies": {
-    "preact": "^10.27.2",
-    "preact-render-to-string": "^6.6.3"
+    "preact": "^11.3.0",
+    "preact-render-to-string": "^6.8.4"
   },
   "peerDependencies": {
     "@merkur/core": ">=0.34",

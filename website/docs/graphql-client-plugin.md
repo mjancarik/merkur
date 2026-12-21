@@ -10,6 +10,9 @@ The GraphQL client plugin adds `graphql` (or any name you chose) property to you
 
 ## Installation
 
+The current plugin uses GraphQL 17. Use Node.js 24 for Merkur projects, and
+upgrade any direct `graphql` dependency to version 17 alongside this plugin.
+
 We must install `@merkur/plugin-http-client` and `@merkur/plugin-graphql-client` and then register both plugins to `$plugins` property of the widget.
 
 ```javascript
