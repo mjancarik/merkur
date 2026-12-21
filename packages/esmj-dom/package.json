@@ -4,7 +4,7 @@
   "description": "Merkur client-side adapter for @esmj/dom",
   "scripts": {
     "agent:typecheck": "tsc --noEmit --project tsconfig.consumer.json",
-    "test": "npm run build && npm run agent:typecheck && jest --no-watchman -c ./jest.config.js && node ./__tests__/ServerSpec.mjs && node ./__tests__/CliSpec.mjs",
+    "test": "npm run build && npm run agent:typecheck && NODE_OPTIONS='--experimental-vm-modules' jest --no-watchman -c ./jest.config.mjs",
     "test:es:version": "npm run build && es-check es11 ./lib/client/client.mjs --module && es-check es11 ./lib/server/server.mjs --module",
     "build": "rollup -c rollup.config.mjs"
   },

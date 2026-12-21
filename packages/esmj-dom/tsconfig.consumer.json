@@ -4,7 +4,7 @@
     "noEmit": true
   },
   "include": [
-    "__tests__/Client.consumer-types.ts"
+    "src/__tests__/client.consumer-types.ts"
   ],
   "exclude": []
 }

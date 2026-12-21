@@ -1,4 +1,4 @@
-import { createEsmjDomWidget } from '../src/client';
+import { createEsmjDomWidget } from '../client';
 
 type State = { count: number };
 type Props = { label: string };
