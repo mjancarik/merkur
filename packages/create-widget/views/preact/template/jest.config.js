@@ -1,13 +1,13 @@
 const config = require('@merkur/tools/jest.config.js');
 
 config.setupFilesAfterEnv = ['./jest.setup.js'];
-config.transform = {
-  '^.+\\.[t|j]sx?$': [
-    'es-jest',
-    { jsx: 'automatic', jsxImportSource: 'preact' },
-  ],
-};
-
 module.exports = {
   ...config,
+  transform: {
+    '^.+\\.(?:[jt]sx?|mjs)$': [
+      'es-jest',
+      { jsx: 'automatic', jsxImportSource: 'preact' },
+    ],
+  },
+  transformIgnorePatterns: ['/node_modules/(?!preact/)'],
 };

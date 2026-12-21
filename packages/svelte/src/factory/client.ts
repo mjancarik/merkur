@@ -5,19 +5,13 @@ import {
   defineWidget,
 } from '@merkur/core';
 import { ViewType } from '@merkur/plugin-component';
-import { ComponentType, SvelteComponentTyped } from 'svelte';
-import { RenderParams } from '../types';
+import { createClassComponent } from 'svelte/legacy';
 import { mapViews } from '@merkur/plugin-component/helpers';
 
 declare module '@merkur/core' {
   interface WidgetExternal {
     app: Record<string, any>;
   }
-}
-
-declare module '@merkur/plugin-component' {
-  interface ViewType
-    extends ComponentType<SvelteComponentTyped<RenderParams>> {}
 }
 
 /**
@@ -57,15 +51,17 @@ export function createSvelteWidget({
             });
 
             const renderView = (RenderedView: ViewType) => {
-              widget.$external.app[containerSelector] = new RenderedView({
-                target: container,
-                props: {
-                  widget,
-                  state: widget.state,
-                  props: widget.props,
-                },
-                hydrate,
-              });
+              widget.$external.app[containerSelector] =
+                createClassComponent({
+                  component: RenderedView,
+                  target: container,
+                  props: {
+                    widget,
+                    state: widget.state,
+                    props: widget.props,
+                  },
+                  hydrate,
+                });
             };
 
             // @ts-expect-error the @merkur/plugin-error is optional

@@ -102,6 +102,12 @@ function createESTransformation(
             targets: {
               node: '12',
             },
+            include: [
+              'transform-class-properties',
+              'transform-private-methods',
+              'transform-private-property-in-object',
+              'transform-optional-catch-binding',
+            ],
           }
         : {}),
       modules: 'auto',
@@ -118,6 +124,7 @@ function createESTransformation(
         !/node_modules\/(abort-controller|event-target-shim)/.test(
           modulePath,
         ) &&
+        !/[\\/]node_modules[\\/]svelte[\\/]/.test(modulePath) &&
         !/node_modules\/@merkur\/(svelte|uhtml|preact|vanilla)/.test(
           modulePath,
         ),

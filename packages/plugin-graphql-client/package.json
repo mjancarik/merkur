@@ -48,6 +48,9 @@
     "access": "public"
   },
   "homepage": "https://merkur.js.org/",
+  "engines": {
+    "node": "^22.0.0 || ^24.0.0 || >=26.0.0"
+  },
   "devDependencies": {
     "@merkur/core": "^1.0.0",
     "@merkur/plugin-component": "^2.0.3",
@@ -60,7 +63,7 @@
     "@merkur/plugin-http-client": "*"
   },
   "dependencies": {
-    "graphql": "^16.6.0",
-    "graphql-tag": "^2.12.6"
+    "graphql": "^17.1.0",
+    "graphql-tag": "^2.13.0"
   }
 }

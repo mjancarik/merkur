@@ -1,12 +1,7 @@
 import { WidgetParams, createMerkurWidget, defineWidget } from '@merkur/core';
 import { SSRMountResult, ViewType } from '@merkur/plugin-component';
+import { render } from 'svelte/server';
 import { RenderParams } from '../types';
-
-declare module '@merkur/plugin-component' {
-  interface ViewType {
-    render: (params: RenderParams) => { html: string } | null;
-  }
-}
 
 /**
  * Server Factory for creating merkur widgets with svelte renderer.
@@ -32,22 +27,15 @@ export function createSvelteWidget({
           props: widget.props,
         };
 
-        /**
-         * Wrapper around $dependencies.render function which
-         * handles connection to ErrorView and error plugin when defined.
-         */
         const renderView = (View: ViewType): string => {
           // @ts-expect-error the @merkur/plugin-error is optional
-          if (widget?.error?.status && ErrorView) {
-            return ErrorView.render(renderParams)?.html ?? '';
-          }
-
-          // @ts-expect-error the @merkur/plugin-error is optional
           if (widget?.error?.status) {
-            return '';
+            return ErrorView
+              ? render(ErrorView, { props: renderParams }).body
+              : '';
           }
 
-          return View.render(renderParams)?.html ?? '';
+          return render(View, { props: renderParams }).body;
         };
 
         return {

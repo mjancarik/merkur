@@ -27,15 +27,25 @@ export interface HttpClientConfig {
   query?: Record<string, any>;
   body?: any;
   timeout?: number;
+  signal?: AbortSignal;
+  onSettled?: HttpSettledCallback[];
   transformers?: Array<HttpTransformer>;
   [key: string]: any;
 }
 
-/** Internal request object — evolves as it passes through the transformer pipeline. */
-export interface HttpRequest extends HttpClientConfig {
-  url: string;
-  signal?: AbortSignal;
+export type HttpSettledCallback = (
+  request: HttpSettledRequest,
+  response: HttpResponse | null,
+) => void | Promise<void>;
+
+/** The request stage may fail before a URL is available. */
+interface HttpSettledRequest extends HttpClientConfig {
+  onSettled: HttpSettledCallback[];
   timeoutTimer?: ReturnType<typeof setTimeout>;
+}
+
+export interface HttpRequest extends HttpSettledRequest {
+  url: string;
 }
 
 export interface HttpResponse<T = any> {
