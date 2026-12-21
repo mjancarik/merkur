@@ -46,9 +46,10 @@
   "scripts": {
     "agent:build": "nx run-many -t build",
     "agent:test": "nx run-many -t test",
-    "agent:lint": "npm run lint",
+    "agent:lint": "node utils/safe-lint.cjs",
     "agent:build:workspace": "npm run build",
     "agent:test:workspace": "npm run test",
+    "agent:typecheck:workspace": "tsc --noEmit --project",
     "agent:lint:workspace": "npm exec --call=\"eslint -c ../../.eslintrc.js --ignore-path ../../.prettierignore --no-eslintrc --ignore-pattern /lib --ignore-pattern /dist --ignore-pattern /coverage './**/*.{mjs,cjs,js,jsx}'\"",
     "agent:website:build": "npm --prefix website run build",
     "agent:website:typecheck": "npm --prefix website run typecheck",

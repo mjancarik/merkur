@@ -23,6 +23,8 @@ runner directly.
 - Start with the narrowest relevant command. Available targets: `agent:lint`,
   `agent:build`, `agent:test`, `agent:smoke` and `agent:es`. For example:
   `npm run agent:test -- --projects=@merkur/core`.
+- `agent:lint` runs the safe file walker before invoking ESLint. It skips
+  sensitive paths and symlinks.
 - To run a package's own build or tests, or lint its JavaScript without Nx,
   forward the workspace selector to npm. Build dependencies first if needed:
 
@@ -31,6 +33,10 @@ runner directly.
   npm run agent:test:workspace -- --workspace=@merkur/plugin-http-client
   npm run agent:lint:workspace -- --workspace=@merkur/plugin-http-client
   ```
+
+- To type-check the DOM adapter's consumer fixture, run
+  `npm run agent:typecheck:workspace -- packages/esmj-dom/tsconfig.consumer.json`
+  from the repository root after building the adapter.
 
 - Follow the surrounding Jest conventions: `__tests__`, `*.spec.js` or
   `*.test.js`. Cover changed behavior and relevant failure cases. Follow the
