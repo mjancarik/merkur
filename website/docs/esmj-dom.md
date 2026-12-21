@@ -17,11 +17,13 @@ Install `@merkur/esmj-dom` in a Merkur widget project and use the client entry:
 
 ```js
 import { createEsmjDomWidget } from '@merkur/esmj-dom/client';
+import { componentPlugin } from '@merkur/plugin-component';
 
 export const createWidget = createEsmjDomWidget({
   name: 'example',
   version: '1.0.0',
   containerSelector: '#app',
+  $plugins: [componentPlugin],
   viewFactory: async () => ({
     View: () => <main>Hello from Merkur</main>,
   }),
