@@ -112,7 +112,6 @@ describe('createWidget method with http client plugin', () => {
           },
           {
             "transformRequest": [Function],
-            "transformResponse": [Function],
           },
           {
             "transformRequest": [Function],
@@ -153,34 +152,14 @@ describe('createWidget method with http client plugin', () => {
       );
     });
 
-    it('should always generate valid absolute url', async () => {
-      let requests = [
-        {
-          baseUrl: 'http://base.com/',
-          path: '/route/id',
-        },
-        {
-          baseUrl: 'http://base.com',
-          path: '/route/id',
-        },
-        {
-          baseUrl: 'http://base.com',
-          path: 'route/id',
-        },
-        {
-          baseUrl: 'http://base.com/',
-          path: 'route/id',
-        },
-      ];
-
-      await requests.forEach(async (request) => {
-        const { request: newRequest } = await widget.http.request({
-          baseUrl: request.baseUrl,
-          path: request.path,
-        });
-
-        expect(newRequest.url).toEqual('http://base.com/route/id');
-      });
+    it.each([
+      ['http://base.com/', '/route/id'],
+      ['http://base.com', '/route/id'],
+      ['http://base.com', 'route/id'],
+      ['http://base.com/', 'route/id'],
+    ])('joins %s and %s with one slash', async (baseUrl, path) => {
+      const { request } = await widget.http.request({ baseUrl, path });
+      expect(request.url).toBe('http://base.com/route/id');
     });
 
     it('should generate absolute url with query', async () => {
@@ -406,25 +385,257 @@ describe('createWidget method with http client plugin', () => {
         }),
       ).resolves.toBeDefined();
     });
+  });
 
-    it('should timeout request which exceed predefined timeout limit', async () => {
-      widget.$dependencies.fetch = jest.fn((url, request) => {
-        return new Promise((resolve, reject) => {
-          setTimeout(() => {
-            request.signal.aborted ? reject(new Error('Timeout')) : resolve();
-          }, 10);
-        });
+  describe('cancellation and settlement', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    it('times out only the request whose deadline has elapsed', async () => {
+      widget.$dependencies.fetch = jest.fn(
+        (url, { signal }) =>
+          new Promise((resolve, reject) => {
+            const timer = setTimeout(() => resolve(Response), 10);
+            signal.addEventListener('abort', () => {
+              clearTimeout(timer);
+              reject(signal.reason);
+            });
+          }),
+      );
+      const short = widget.http.request({ timeout: 5 });
+      const long = widget.http.request({ timeout: 15 });
+      const rejected = expect(short).rejects.toMatchObject({
+        abortReason: { name: 'TimeoutError' },
+        response: null,
       });
+      await jest.advanceTimersByTimeAsync(4);
+      expect(widget.$dependencies.fetch).toHaveBeenCalledTimes(2);
+      expect(widget.$dependencies.fetch.mock.calls[0][1].signal.aborted).toBe(
+        false,
+      );
+      await jest.advanceTimersByTimeAsync(1);
+      await rejected;
+      await jest.advanceTimersByTimeAsync(5);
+      await expect(long).resolves.toMatchObject({ response: { status: 200 } });
+      expect(jest.getTimerCount()).toBe(0);
+    });
 
-      try {
-        await widget.http.request({
-          path: '/path',
-          timeout: 5,
+    it('passes through the caller signal without a timer when disabled', async () => {
+      const caller = new AbortController();
+      widget.$dependencies.fetch = jest.fn(() => {
+        expect(jest.getTimerCount()).toBe(0);
+        return Response;
+      });
+      const { request } = await widget.http.request({
+        signal: caller.signal,
+        timeout: undefined,
+      });
+      expect(request.signal).toBe(caller.signal);
+    });
+
+    it.each([true, false])(
+      'preserves caller cancellation (already aborted: %s)',
+      async (early) => {
+        const caller = new AbortController();
+        const reason = Object.freeze(new Error('Account changed'));
+        if (early) caller.abort(reason);
+        widget.$dependencies.fetch = jest.fn((url, { signal }) => {
+          if (!early) caller.abort(reason);
+          return Promise.reject(signal.reason);
         });
-      } catch (error) {
-        expect(error.message).toEqual('Timeout');
-        expect(widget.$dependencies.fetch).toHaveBeenCalled();
+
+        const error = await widget.http
+          .request({ signal: caller.signal })
+          .catch((e) => e);
+        expect(error.abortReason).toBe(reason);
+        expect(error.request.signal.reason).toBe(reason);
+        expect(error.cause.response).toBeNull();
+        expect(jest.getTimerCount()).toBe(0);
+      },
+    );
+
+    it.each([true, false])(
+      'forwards a string reason during body reading (native composition: %s)',
+      async (native) => {
+        const caller = new AbortController();
+        const any = AbortSignal.any;
+        if (!native) AbortSignal.any = undefined;
+        widget.$dependencies.fetch = jest.fn((url, { signal }) => ({
+          ...Response,
+          json() {
+            caller.abort('account changed');
+            return Promise.reject(signal.reason);
+          },
+        }));
+        try {
+          await expect(
+            widget.http.request({ signal: caller.signal }),
+          ).rejects.toMatchObject({
+            name: 'AbortError',
+            abortReason: 'account changed',
+            request: { signal: { aborted: true, reason: 'account changed' } },
+          });
+          expect(jest.getTimerCount()).toBe(0);
+        } finally {
+          AbortSignal.any = any;
+        }
+      },
+    );
+
+    it('keeps the first timeout reason during body reading', async () => {
+      const caller = new AbortController();
+      widget.$dependencies.fetch = jest.fn((url, { signal }) => ({
+        ...Response,
+        json() {
+          jest.advanceTimersByTime(10);
+          expect(signal.aborted).toBe(true);
+          caller.abort('too late');
+          return Promise.reject(new Error('Body read aborted'));
+        },
+      }));
+      const error = await widget.http
+        .request({ signal: caller.signal, timeout: 10 })
+        .catch((e) => e);
+      expect(error.abortReason.name).toBe('TimeoutError');
+      expect(error.request.signal.reason).toBe(error.abortReason);
+    });
+
+    it('settles with the parsed response and releases the timer', async () => {
+      const settled = jest.fn();
+      widget.$dependencies.fetch = jest.fn((url, request) => {
+        request.onSettled.push(settled);
+        return Response;
+      });
+      const { request, response } = await widget.http.request({});
+      expect(settled).toHaveBeenCalledWith(request, response);
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('clears the timeout before awaiting a slow settlement callback', async () => {
+      widget.$dependencies.fetch = jest.fn(() => Response);
+      const { request } = await widget.http.request({
+        timeout: 10,
+        onSettled: [async () => jest.advanceTimersByTimeAsync(20)],
+      });
+      expect(request.signal.aborted).toBe(false);
+    });
+
+    it('removes the fallback listener before settling a failed body read', async () => {
+      const any = AbortSignal.any;
+      const caller = new AbortController();
+      const failure = new SyntaxError('Invalid JSON');
+      const settled = jest.fn(() => caller.abort());
+      const response = { ...Response, json: () => Promise.reject(failure) };
+      widget.$dependencies.fetch = jest.fn(() => response);
+      try {
+        AbortSignal.any = undefined;
+        await expect(
+          widget.http.request({ signal: caller.signal, onSettled: [settled] }),
+        ).rejects.toBe(failure);
+        const request = widget.$dependencies.fetch.mock.calls[0][1];
+        expect(settled).toHaveBeenCalledWith(request, response);
+        expect(request.signal.aborted).toBe(false);
+        expect(jest.getTimerCount()).toBe(0);
+      } finally {
+        AbortSignal.any = any;
       }
+    });
+
+    it('settles with the original request if the request stage fails', async () => {
+      const settled = jest.fn();
+      const failure = new Error('Request failed');
+      const transformers = [
+        ...getDefaultTransformers(),
+        {
+          transformRequest(widget, request, response) {
+            request.onSettled.push(settled);
+            return [{ ...request, marker: 'intermediate' }, response];
+          },
+        },
+        { transformRequest: () => Promise.reject(failure) },
+      ];
+      await expect(
+        widget.http.request({ transformers, marker: 'original' }),
+      ).rejects.toBe(failure);
+      expect(settled).toHaveBeenCalledWith(
+        expect.objectContaining({ marker: 'original' }),
+        null,
+      );
+      expect(settled.mock.calls[0][0].url).toBeUndefined();
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('awaits default callbacks in order on every request', async () => {
+      const calls = [];
+      setDefaultConfig(widget, {
+        onSettled: [
+          async ({ path }) => {
+            await Promise.resolve();
+            calls.push(`first:${path}`);
+          },
+          ({ path }) => calls.push(`second:${path}`),
+        ],
+      });
+      widget.$dependencies.fetch = jest.fn(() => Response);
+      await widget.http.request({ path: '/a' });
+      await widget.http.request({ path: '/b' });
+      expect(calls).toEqual(['first:/a', 'second:/a', 'first:/b', 'second:/b']);
+    });
+
+    it('settles and clears the timer even if transformError throws', async () => {
+      const settled = jest.fn();
+      const failure = new Error('Error transformer failed');
+      widget.$dependencies.fetch = jest.fn(() => Promise.reject(new Error()));
+      const transformers = [
+        ...getDefaultTransformers(),
+        { transformError: () => Promise.reject(failure) },
+      ];
+      await expect(
+        widget.http.request({ transformers, onSettled: [settled] }),
+      ).rejects.toBe(failure);
+      expect(settled).toHaveBeenCalledWith(
+        widget.$dependencies.fetch.mock.calls[0][1],
+        null,
+      );
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('reports a thrown callback without rejecting a successful request', async () => {
+      const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const failure = new Error('Callback failed');
+      widget.$dependencies.fetch = jest.fn(() => Response);
+      const { response } = await widget.http.request({
+        onSettled: [
+          () => {
+            throw failure;
+          },
+        ],
+      });
+      expect(response.body).toEqual({ message: 'text' });
+      expect(report).toHaveBeenCalledWith(expect.any(String), failure);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('runs remaining callbacks without losing a failed fetch', async () => {
+      const report = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const last = jest.fn();
+      const failure = new Error('Network failure');
+      const callbackError = new Error('Callback failure');
+      widget.$dependencies.fetch = jest.fn((url, request) => {
+        request.onSettled.push(() => Promise.reject(callbackError), last);
+        throw failure;
+      });
+      const error = await widget.http.request({}).catch((e) => e);
+      expect(error).toBe(failure);
+      expect(report).toHaveBeenCalledWith(expect.any(String), callbackError);
+      expect(last).toHaveBeenCalledWith(failure.request, null);
+      expect(jest.getTimerCount()).toBe(0);
     });
   });
 
@@ -445,54 +656,126 @@ describe('createWidget method with http client plugin', () => {
       `);
     });
 
-    it('should intercept request and return response from request transformer', async () => {
+    it('skips both body readers for a 204 response', async () => {
+      const empty = {
+        ...Response,
+        status: 204,
+        json: jest.fn(),
+        text: jest.fn(),
+      };
+      widget.$dependencies.fetch.mockResolvedValueOnce(empty);
+      const { response } = await widget.http.request({});
+      expect(response).toBe(empty);
+      expect(empty.json).not.toHaveBeenCalled();
+      expect(empty.text).not.toHaveBeenCalled();
+    });
+
+    it('reads text/plain responses as text', async () => {
+      widget.$dependencies.fetch.mockResolvedValueOnce(
+        new globalThis.Response('plain text'),
+      );
+      const { response } = await widget.http.request({});
+      expect(response.body).toBe('plain text');
+    });
+
+    it('settles a cached response without a second fetch', async () => {
+      const settled = jest.fn();
       const { response } = await widget.http.request({
         path: '/path',
         cache: true,
       });
-      const { response: cachedResponse } = await widget.http.request({
+      const { request, response: cachedResponse } = await widget.http.request({
         path: '/path',
         cache: true,
+        onSettled: [settled],
       });
 
       expect(response).toEqual(cachedResponse);
-      expect(widget.$dependencies.fetch.mock.calls.length).toEqual(1);
+      expect(widget.$dependencies.fetch).toHaveBeenCalledTimes(1);
+      expect(settled).toHaveBeenCalledTimes(1);
+      expect(settled).toHaveBeenCalledWith(request, cachedResponse);
     });
 
-    it('should reject promise for status code greater than 299', async () => {
-      widget.$dependencies.fetch = jest.fn(() =>
-        Promise.resolve({ ...Response, ...{ ok: false } }),
-      );
+    it.each([
+      [200, new SyntaxError('Invalid JSON')],
+      [401, new TypeError('Body read failed')],
+    ])('preserves the body error on HTTP %i', async (status, error) => {
+      const transformError = jest.fn();
+      widget.$dependencies.fetch.mockResolvedValueOnce({
+        ...Response,
+        ok: status === 200,
+        status,
+        json: () => Promise.reject(error),
+      });
 
-      try {
-        await widget.http.request({
-          path: '/path',
-          cache: true,
+      await expect(
+        widget.http.request({
+          path: '/data',
+          transformers: [...getDefaultTransformers(), { transformError }],
+        }),
+      ).rejects.toBe(error);
+      expect(transformError).not.toHaveBeenCalled();
+    });
+
+    it('preserves the 401 and original syntax error for malformed JSON', async () => {
+      const parseError = new SyntaxError('Invalid JSON');
+      const transformError = jest.fn((widget, error, request) => [
+        error,
+        request,
+      ]);
+      widget.$dependencies.fetch.mockResolvedValueOnce({
+        ...Response,
+        ok: false,
+        status: 401,
+        json: () => Promise.reject(parseError),
+      });
+      const result = widget.http.request({
+        path: '/private',
+        transformers: [...getDefaultTransformers(), { transformError }],
+      });
+      await expect(result).rejects.toThrow('Received 401 status code');
+      const error = await result.catch((e) => e);
+      expect(error.response).toMatchObject({ status: 401, body: null });
+      expect(error.cause.response).toBe(error.response);
+      expect(error.cause.request).toBe(error.request);
+      expect(error.cause.parseError).toBe(parseError);
+      expect(transformError).toHaveBeenCalledWith(widget, error, error.request);
+    });
+
+    it.each([401, 500])(
+      'rejects HTTP %i and settles with the parsed error body',
+      async (status) => {
+        const settled = jest.fn();
+        const transformError = jest.fn();
+        widget.$dependencies.fetch.mockResolvedValueOnce({
+          ...Response,
+          ok: false,
+          status,
         });
-      } catch ({ response, request }) {
-        expect(request.url).toMatchInlineSnapshot(
-          `"http://localhost:4444/path"`,
-        );
-        expect(response).toMatchInlineSnapshot(`
-          {
-            "body": {
-              "message": "text",
-            },
-            "headers": {
-              "get": [Function],
-            },
-            "ok": false,
-            "redirected": undefined,
-            "status": 200,
-            "statusText": undefined,
-            "trailers": undefined,
-            "type": undefined,
-            "url": undefined,
-            "useFinalURL": undefined,
-          }
-        `);
-      }
-    });
+        const result = widget.http.request({
+          path: '/path',
+          transformers: [...getDefaultTransformers(), { transformError }],
+          onSettled: [settled],
+        });
+        const request = expect.objectContaining({
+          url: 'http://localhost:4444/path',
+        });
+        const response = expect.objectContaining({
+          ok: false,
+          status,
+          body: { message: 'text' },
+          headers: Response.headers,
+        });
+        await expect(result).rejects.toMatchObject({
+          request,
+          response,
+          cause: { request, response },
+        });
+        expect(settled).toHaveBeenCalledTimes(1);
+        expect(settled).toHaveBeenCalledWith(request, response);
+        expect(transformError).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('transformError', () => {
