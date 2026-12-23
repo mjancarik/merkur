@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-unused-vars
+// biome-ignore lint/correctness/noUnusedImports: The classic Preact JSX transform uses h.
 import { h, createContext } from 'preact';
 
 export const SelectContext = createContext(null);

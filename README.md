@@ -9,7 +9,7 @@
 [![Build Status](https://github.com/mjancarik/merkur/workflows/CI/badge.svg)](https://github.com/mjancarik/merkur/actions/workflows/ci.yml)
 [![NPM package version](https://img.shields.io/npm/v/@merkur/core/latest.svg)](https://www.npmjs.com/package/@merkur/core)
 ![npm bundle size (scoped version)](https://img.shields.io/bundlephobia/minzip/@merkur/core/latest)
-[![code style: prettier](https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat-square)](https://github.com/prettier/prettier)
+[![code style: Biome](https://img.shields.io/badge/code_style-Biome-60a5fa.svg?style=flat-square)](https://biomejs.dev/)
 
 The [Merkur](https://merkur.js.org/) is tiny extensible javascript library for front-end microservices(micro frontends). It allows by default server side rendering for loading performance boost. You can connect it with other frameworks or languages because merkur defines easy API. You can use one of six predefined template's library [Preact](https://preactjs.com/), [µhtml](https://github.com/WebReflection/uhtml#readme), [Svelte](https://svelte.dev/) and [vanilla](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals) but you can easily extend for others.
 
@@ -54,6 +54,11 @@ Validate website changes with `npm run agent:website:build` and
 ## Contribution
 
 Contribute to this project via [Pull-Requests](https://github.com/mjancarik/merkur/pulls).
+
+Run `npm run agent:lint` to check monorepo JavaScript, TypeScript, and Svelte with Biome,
+or `npm run lint:fix` to apply formatting and safe fixes. Newly generated
+widgets have their own `biome.json` and use `npm run lint` and `npm run lint:fix`.
+Existing widgets using `@merkur/tools/eslint.config.js` do not need to migrate.
 
 We are using [Changesets](https://github.com/changesets/changesets) for versioning and releasing. To add a changeset describing your changes, run `npm run changeset`.
 

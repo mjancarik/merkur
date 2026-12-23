@@ -127,7 +127,7 @@ async function createAssets({
             }),
           ),
         );
-      } catch (error) {
+      } catch (_error) {
         return assets;
       }
     },

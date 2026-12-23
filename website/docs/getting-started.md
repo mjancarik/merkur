@@ -156,6 +156,10 @@ The manifest contains the selected renderer's dependencies and scripts:
 
 - `npm run dev` starts the development playground and widget server.
 - `npm run build` creates the production build.
+- `npm run lint` checks JavaScript, TypeScript (including JSX and TSX), and
+  `.svelte` files with Biome. Svelte markup and embedded scripts use Biome's
+  experimental full support. `npm run lint:fix` applies formatting and safe
+  fixes. These commands do not replace TypeScript type-checking or a Svelte build.
 - `npm start` starts the app's Express server after building.
 - `npm test` runs the generated project's tests.
 

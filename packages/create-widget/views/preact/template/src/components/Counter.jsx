@@ -9,8 +9,12 @@ export default function Counter({ counter }) {
     <div>
       <h3>Counter widget:</h3>
       <p>Count: {counter}</p>
-      <button onClick={widget.onClick}>increase counter</button>
-      <button onClick={widget.onReset}>reset counter</button>
+      <button type='button' onClick={widget.onClick}>
+        increase counter
+      </button>
+      <button type='button' onClick={widget.onReset}>
+        reset counter
+      </button>
     </div>
   );
 }

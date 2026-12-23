@@ -4,8 +4,7 @@ import { Widget, WidgetPlugin } from '@merkur/core';
  * Validation result from safeParse-style methods
  */
 export type ValidationResult<T = unknown> =
-  | { success: true; data: T }
-  | { success: false; error: unknown };
+  { success: true; data: T } | { success: false; error: unknown };
 
 /**
  * Schema interface compatible with zod, @esmj/schema, and similar libraries.

@@ -11,7 +11,7 @@ import { hideBin } from 'yargs/helpers';
 const { argv } = yargs(hideBin(process.argv));
 
 if (argv._.length === 0) {
-  // eslint-disable-next-line no-console
+  // biome-ignore lint/suspicious/noConsole: Print the generator's usage instructions.
   console.log(`
 Please specify your new project directory:
   ${chalk.blue('@merkur/create-widget')} ${chalk.green('<project-directory>')}

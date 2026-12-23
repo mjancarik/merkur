@@ -1,4 +1,4 @@
-import { Widget, WidgetPlugin } from '@merkur/core';
+import { WidgetPlugin } from '@merkur/core';
 
 export interface ErrorEvents {
   ERROR: string;

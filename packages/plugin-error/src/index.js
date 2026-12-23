@@ -106,7 +106,7 @@ export async function renderContent(widget, method, properties) {
       // try rendering content, in case the method can handle the error state on its own
       result = await method(...properties);
       return result;
-    } catch (err) {
+    } catch (_error) {
       // content rendering failed
       // do not save the new error info, it would overwrite the previous error
       result = '';

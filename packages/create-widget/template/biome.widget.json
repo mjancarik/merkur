@@ -1,0 +1,18 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "extends": ["@merkur/tools/biome.shared.json"],
+  "html": { "experimentalFullSupportEnabled": true },
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,ts,tsx,mts,cts,svelte}",
+      "!!docs",
+      "!!doc",
+      "!!**/node_modules",
+      "!!dist",
+      "!!lib",
+      "!!build",
+      "!!server/static",
+      "!!coverage"
+    ]
+  }
+}

@@ -1,1 +1,2 @@
-console.log('require configs directly'); // eslint-disable-line no-console
+// biome-ignore lint/suspicious/noConsole: Tell package consumers how to load its configs.
+console.log('require configs directly');

@@ -44,7 +44,7 @@ utils/                           # Release and maintenance scripts
 package.json                     # workspaces list + all top-level scripts
 nx.json                          # Nx task pipeline
 jest.config.js                   # Jest config
-.eslintrc.js                     # ESLint config
+biome.json                       # Biome configuration
 tsconfig.json                    # shared TypeScript config
 createRollupConfig.mjs           # shared Rollup config
 .changeset/                      # Changesets release management

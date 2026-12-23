@@ -156,7 +156,8 @@ export async function buildPlayground({ args, command }) {
     const response = await fetch(playgroundUrl);
     if (!response.ok) {
       if (cliConfig.verbose) {
-        console.log(response); // eslint-disable-line no-console -- Debug log with maintained build-in code highlighting.
+        // biome-ignore lint/suspicious/noConsole: Preserve syntax highlighting in debug output.
+        console.log(response);
       }
       throw new Error(
         `Failed to fetch playground (${response.status} ${response.statusText}).`,

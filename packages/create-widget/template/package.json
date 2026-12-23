@@ -8,7 +8,8 @@
     "test:integration": "cross-env TEST_GROUP='integration' merkur test",
     "test:all": "npm run build && cross-env TEST_GROUP='all' merkur test",
     "test:watch": "cross-env TEST_GROUP='unit' merkur test --watchAll",
-    "lint": "eslint -c ./.eslintrc.js --ignore-path ./.prettierignore './**/*.{js,jsx}'",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
     "dev": "merkur dev",
     "build": "merkur build",
     "start": "merkur start"
@@ -32,6 +33,7 @@
     "morgan": "^1.10.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@merkur/tools": "1.0.3",
     "es-jest": "^2.1.0"
   },

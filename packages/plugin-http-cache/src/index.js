@@ -20,7 +20,7 @@ export function getCacheKey({ method, url, body, query }) {
   if (data) {
     try {
       dataQuery = JSON.stringify(data).replace(/<\/script/gi, '<\\/script');
-    } catch (error) {
+    } catch (_error) {
       console.warn('The provided data does not have valid JSON format', data);
     }
   }

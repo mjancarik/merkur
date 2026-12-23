@@ -30,8 +30,9 @@ describe('utils function', () => {
 
   describe('setDefaultValueForUndefined', () => {
     it('should defined empty object for "a" and "b" keys', () => {
-      expect(setDefaultValueForUndefined({}, ['a', 'b'], {}))
-        .toMatchInlineSnapshot(`
+      expect(
+        setDefaultValueForUndefined({}, ['a', 'b'], {}),
+      ).toMatchInlineSnapshot(`
         {
           "a": {},
           "b": {},

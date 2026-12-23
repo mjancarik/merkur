@@ -1,0 +1,32 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "extends": ["./packages/tools/biome.shared.json"],
+  "vcs": { "enabled": false },
+  "html": { "experimentalFullSupportEnabled": true },
+  "overrides": [
+    {
+      "includes": ["packages/integration-react/**"],
+      "javascript": { "jsxRuntime": "reactClassic" }
+    },
+    {
+      "includes": ["packages/core/types.d.ts", "packages/plugin-component/types.d.ts"],
+      "linter": { "rules": { "suspicious": { "noEmptyInterface": "off" } } }
+    }
+  ],
+  "files": {
+    "includes": [
+      "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,svelte}",
+      "!!**/node_modules",
+      "!!docs",
+      "!!doc",
+      "!!website",
+      "!!my-widget",
+      "!!esbuild-widget",
+      "!!swc-widget",
+      "!!packages/*/dist",
+      "!!packages/*/lib",
+      "!!packages/*/coverage",
+      "!!packages/cli/bin/merkur.mjs"
+    ]
+  }
+}

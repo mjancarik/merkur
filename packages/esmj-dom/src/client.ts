@@ -1,10 +1,5 @@
 import { mount, unmount } from '@esmj/dom';
-import {
-  batch,
-  createSignal,
-  untrack,
-  type Signal,
-} from '@esmj/signals';
+import { batch, createSignal, untrack, type Signal } from '@esmj/signals';
 import {
   createMerkur,
   createMerkurWidget,
@@ -13,19 +8,14 @@ import {
   type WidgetParams,
   type defineWidget,
 } from '@merkur/core';
-import {
-  mapViews,
-  type MapViewArgs,
-} from '@merkur/plugin-component/helpers';
+import { mapViews, type MapViewArgs } from '@merkur/plugin-component/helpers';
 import type { ViewFactoryResult } from '@merkur/plugin-component';
 
 type PlainSnapshot = Record<string, unknown>;
 type InfoSnapshotResult = PlainSnapshot | null | undefined;
 type ReadonlySignal<T> = Pick<Signal<T>, 'get'>;
 type SignalRecord = Record<string, ReadonlySignal<unknown>>;
-type PlainSetter =
-  | PlainSnapshot
-  | ((previous: PlainSnapshot) => PlainSnapshot);
+type PlainSetter = PlainSnapshot | ((previous: PlainSnapshot) => PlainSnapshot);
 
 type SignalizedRecord<T extends PlainSnapshot> = {
   readonly [K in keyof T]?: ReadonlySignal<T[K] | undefined>;
@@ -34,23 +24,18 @@ type SignalizedRecord<T extends PlainSnapshot> = {
 type SignalizedWidget<
   TState extends PlainSnapshot,
   TProps extends PlainSnapshot,
-> = Omit<
-  Widget,
-  'info' | 'props' | 'setProps' | 'setState' | 'state'
-> & {
-  info: (...args: unknown[]) => Promise<
+> = Omit<Widget, 'info' | 'props' | 'setProps' | 'setState' | 'state'> & {
+  info: (
+    ...args: unknown[]
+  ) => Promise<
     PlainSnapshot & { props: Partial<TProps>; state: Partial<TState> }
   >;
   readonly props: SignalizedRecord<TProps>;
   setProps: (
-    setter:
-      | Partial<TProps>
-      | ((previous: Partial<TProps>) => Partial<TProps>),
+    setter: Partial<TProps> | ((previous: Partial<TProps>) => Partial<TProps>),
   ) => Promise<void>;
   setState: (
-    setter:
-      | Partial<TState>
-      | ((previous: Partial<TState>) => Partial<TState>),
+    setter: Partial<TState> | ((previous: Partial<TState>) => Partial<TState>),
   ) => Promise<void>;
   readonly state: SignalizedRecord<TState>;
 };
@@ -63,8 +48,10 @@ type SetupWidget<
   readonly state: SignalizedRecord<TState>;
 };
 
-type ReactiveView<TState extends PlainSnapshot, TProps extends PlainSnapshot> =
-  (widget: SignalizedWidget<TState, TProps>) => unknown;
+type ReactiveView<
+  TState extends PlainSnapshot,
+  TProps extends PlainSnapshot,
+> = (widget: SignalizedWidget<TState, TProps>) => unknown;
 
 type ReactiveViewResult<
   TState extends PlainSnapshot,
@@ -127,9 +114,7 @@ type ClientWidgetDefinition<
     ...args: unknown[]
   ) => WidgetPartial | Promise<WidgetPartial>;
   state?: TState;
-  teardown?: (
-    widget: SignalizedWidget<TState, TProps>,
-  ) => void | Promise<void>;
+  teardown?: (widget: SignalizedWidget<TState, TProps>) => void | Promise<void>;
   viewFactory: ReactiveViewFactory<TState, TProps>;
 };
 
@@ -197,9 +182,7 @@ declare module '@merkur/core' {
 export function createEsmjDomWidget<
   TState extends PlainSnapshot = PlainSnapshot,
   TProps extends PlainSnapshot = PlainSnapshot,
->(
-  widgetDefinition: ClientWidgetDefinition<TState, TProps>,
-) {
+>(widgetDefinition: ClientWidgetDefinition<TState, TProps>) {
   const { name, version, $dependencies, viewFactory, ...restProps } =
     widgetDefinition;
   const mountedContainers = new WeakMap<
@@ -335,8 +318,7 @@ export function createEsmjDomWidget<
       }
 
       const getter = () => record;
-      const setter = (value: unknown) =>
-        reconcile(snapshotReplacement(value));
+      const setter = (value: unknown) => reconcile(snapshotReplacement(value));
       Object.defineProperty(widget, property, {
         configurable: true,
         enumerable: true,
@@ -378,8 +360,7 @@ export function createEsmjDomWidget<
     const wrappedSetState = (target: WidgetPartial, setter: PlainSetter) =>
       originalSetState(target, () => {
         const previous = state.snapshot();
-        const patch =
-          typeof setter === 'function' ? setter(previous) : setter;
+        const patch = typeof setter === 'function' ? setter(previous) : setter;
 
         return { ...previous, ...patch };
       });
@@ -387,16 +368,12 @@ export function createEsmjDomWidget<
     const wrappedSetProps = (target: WidgetPartial, setter: PlainSetter) =>
       originalSetProps(target, () => {
         const previous = props.snapshot();
-        const patch =
-          typeof setter === 'function' ? setter(previous) : setter;
+        const patch = typeof setter === 'function' ? setter(previous) : setter;
 
         return { ...previous, ...patch };
       });
 
-    const wrappedInfo = async (
-      target: WidgetPartial,
-      ...args: unknown[]
-    ) => {
+    const wrappedInfo = async (target: WidgetPartial, ...args: unknown[]) => {
       // The core declaration omits plugin-component's runtime info arguments.
       const info: unknown = await Reflect.apply(originalInfo, target, [
         target,
@@ -452,9 +429,8 @@ export function createEsmjDomWidget<
     return { adopt };
   };
 
-  const adaptView = (
-    View: ReactiveView<TState, TProps>,
-  ): MapViewArgs['View'] =>
+  const adaptView =
+    (View: ReactiveView<TState, TProps>): MapViewArgs['View'] =>
     (widget) => {
       if (!isSignalizedWidget(widget)) {
         throw new Error('Cannot render a view with an uninitialized widget.');
@@ -482,8 +458,11 @@ export function createEsmjDomWidget<
     const slot = slotViews
       ? Object.fromEntries(
           Object.entries(slotViews).map(([name, slotView]) => {
-            const { View: slotViewFn, ErrorView: slotErrorView, ...rest } =
-              slotView;
+            const {
+              View: slotViewFn,
+              ErrorView: slotErrorView,
+              ...rest
+            } = slotView;
 
             return [
               name,
@@ -599,7 +578,9 @@ export function createEsmjDomWidget<
         }
 
         if (!isPlainRecord(setupResult)) {
-          throw new TypeError('The @merkur/esmj-dom setup must return a widget.');
+          throw new TypeError(
+            'The @merkur/esmj-dom setup must return a widget.',
+          );
         }
 
         const adoptedWidget = signalRuntime.adopt(setupResult);
@@ -623,7 +604,9 @@ export function createEsmjDomWidget<
         }
 
         if (!isPlainRecord(createResult)) {
-          throw new TypeError('The @merkur/esmj-dom create must return a widget.');
+          throw new TypeError(
+            'The @merkur/esmj-dom create must return a widget.',
+          );
         }
         const adoptedWidget = signalRuntime.adopt(createResult);
         initializedWidget = adoptedWidget;

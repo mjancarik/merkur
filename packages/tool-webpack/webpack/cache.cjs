@@ -7,7 +7,7 @@ function createCacheKey(...args) {
 
   try {
     hash = createHash('sha256');
-  } catch (err) {
+  } catch {
     hash = createHash('md5');
   }
 

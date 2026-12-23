@@ -58,6 +58,7 @@ function registerCustomElement(options) {
       this._isInitialized = false;
 
       _._init();
+      // biome-ignore lint/correctness/noConstructorReturn: Preserve the element constructed by super().
       return _;
     }
     _init() {}

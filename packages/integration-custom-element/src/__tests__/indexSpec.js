@@ -71,7 +71,7 @@ describe('Merkur integration custom element', () => {
       config: (value) => {
         try {
           return JSON.parse(value);
-        } catch (e) {
+        } catch {
           return null;
         }
       },

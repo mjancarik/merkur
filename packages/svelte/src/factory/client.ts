@@ -51,17 +51,16 @@ export function createSvelteWidget({
             });
 
             const renderView = (RenderedView: ViewType) => {
-              widget.$external.app[containerSelector] =
-                createClassComponent({
-                  component: RenderedView,
-                  target: container,
-                  props: {
-                    widget,
-                    state: widget.state,
-                    props: widget.props,
-                  },
-                  hydrate,
-                });
+              widget.$external.app[containerSelector] = createClassComponent({
+                component: RenderedView,
+                target: container,
+                props: {
+                  widget,
+                  state: widget.state,
+                  props: widget.props,
+                },
+                hydrate,
+              });
             };
 
             // @ts-expect-error the @merkur/plugin-error is optional

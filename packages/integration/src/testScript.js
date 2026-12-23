@@ -54,7 +54,7 @@ function test(snippet) {
     const result = fn();
 
     return !!result;
-  } catch (e) {
+  } catch (_error) {
     return false;
   }
 }

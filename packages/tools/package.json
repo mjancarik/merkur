@@ -33,6 +33,7 @@
     "@babel/core": "7.29.19",
     "@babel/eslint-parser": "7.29.17",
     "@babel/preset-env": "7.29.17",
+    "@biomejs/biome": "2.6.11",
     "babel-jest": "30.5.2",
     "core-js": "3.46.0",
     "eslint": "8.57.0",

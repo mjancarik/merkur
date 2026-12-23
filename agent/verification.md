@@ -23,9 +23,18 @@ runner directly.
 - Start with the narrowest relevant command. Available targets: `agent:lint`,
   `agent:build`, `agent:test`, `agent:smoke` and `agent:es`. For example:
   `npm run agent:test -- --projects=@merkur/core`.
-- `agent:lint` runs the safe file walker before invoking ESLint. It skips
-  sensitive paths and symlinks.
-- To run a package's own build or tests, or lint its JavaScript without Nx,
+- `agent:lint` selects JavaScript, TypeScript (including JSX and TSX), and
+  `.svelte` files with the safe walker. It skips sensitive paths and symlinks
+  and runs Biome against a private copy of that selection. Svelte markup and
+  embedded scripts use Biome's experimental full support. Biome does not
+  replace TypeScript type-checking or Svelte compilation.
+  `agent:lint:test` verifies the selection and isolation. `npm run lint:fix`
+  only copies fixes back after a successful check and rejects concurrent edits.
+- When changing the lint engine, verify its own file discovery separately from
+  the walker's selection. Biome 2.6.11 can load nested configuration even with
+  `--config-path` and explicit filenames; a clean diagnostic list does not
+  establish that excluded paths were never accessed.
+- To run a package's own build or tests, or lint its source files without Nx,
   forward the workspace selector to npm. Build dependencies first if needed:
 
   ```bash

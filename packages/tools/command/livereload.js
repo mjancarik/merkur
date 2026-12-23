@@ -6,7 +6,8 @@ function livereload(options) {
 
     const client = createClient(options);
     client.on('error', () => {
-      console.info('Livereload is disabled.'); //eslint-disable-line no-console
+      // biome-ignore lint/suspicious/noConsole: Report the command's status.
+      console.info('Livereload is disabled.');
       resolve();
     });
 

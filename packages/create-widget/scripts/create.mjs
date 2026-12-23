@@ -111,6 +111,10 @@ function createMerkurApp(dirName, view) {
 
   info(`Creating ${chalk.cyan(view)} merkur files...`);
   fsx.copySync(path.join(viewRoot, 'template'), appRoot);
+  fs.renameSync(
+    path.join(appRoot, 'biome.widget.json'),
+    path.join(appRoot, 'biome.json'),
+  );
 
   // Run npm install
   info(
@@ -118,8 +122,7 @@ function createMerkurApp(dirName, view) {
       'npm install',
     )} inside widget directory, this might take a while...`,
   );
-  // eslint-disable-next-line no-console
-  console.log(chalk.dim('      Press CTRL+C to cancel.\n'));
+  info(chalk.dim('      Press CTRL+C to cancel.\n'));
 
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   execaSync(npm, ['install'], {
@@ -135,7 +138,9 @@ From there you can run several commands:
   ${chalk.cyan('npm run test')}
     To start test runners.
   ${chalk.cyan('npm run lint')}
-    To run eslint on your application source files.
+    To check JavaScript, TypeScript, and Svelte files with Biome.
+  ${chalk.cyan('npm run lint:fix')}
+    To apply formatting and safe lint fixes.
   ${chalk.cyan('npm run dev')}
     To start development server.
   ${chalk.cyan('npm run build')}

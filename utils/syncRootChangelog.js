@@ -78,9 +78,7 @@ function syncChangelog() {
     .filter((p) => p.version === latestVersion)
     .forEach(({ block }) => {
       const sectionRegex = /### (.+)\n([\s\S]*?)(?=\n### |\n## |$)/g;
-      let sectionMatch;
-
-      while ((sectionMatch = sectionRegex.exec(block)) !== null) {
+      for (const sectionMatch of block.matchAll(sectionRegex)) {
         const heading = sectionMatch[1].trim();
         const body = sectionMatch[2].trim();
 
@@ -121,12 +119,14 @@ function syncChangelog() {
 
   // Prevent duplicate entries if the script is run twice
   if (existingContent.includes(aggregatedUpdates.trim())) {
-    console.info('Root changelog already up to date.'); //eslint-disable-line no-console
+    // biome-ignore lint/suspicious/noConsole: Report the release command's status.
+    console.info('Root changelog already up to date.');
     return;
   }
 
   fs.writeFileSync(ROOT_CHANGELOG, aggregatedUpdates + '\n' + existingContent);
-  console.info('Root CHANGELOG.md updated.'); //eslint-disable-line no-console
+  // biome-ignore lint/suspicious/noConsole: Report the release command's status.
+  console.info('Root CHANGELOG.md updated.');
 }
 
 syncChangelog();
