@@ -6,9 +6,17 @@ description: Learn about the Merkur widget API and structure
 
 # Merkur widget API
 
-A Merkur widget, whether within the application or when returned as JSON by the API endpoint, contains six predefined properties: `name`, `version`, `containerSelector`, `container`, `$in`, `$external`, `$dependencies`, and `$plugins`. The property `$in` is intended for internal usage by merkur widget plugins or merkur itself.
+The widget definition provides the name, version, plugins, and application
+logic. `await createMerkurWidget(definition)` creates a live instance. The
+instance is not the JSON returned by the widget API: the scaffold's server
+combines `widget.info()` with rendered `html` and `slot` data. It does not send
+the instance's methods, dependencies, or plugin internals.
 
-Other properties are for your own needs. The `containerSelector` is used to store CSS selector, identifying merkur component root in DOM tree or you set root element with `container` property. The property `$external` is for storing variables. The property `$dependencies` is for defining widget dependencies and specific features of the environment where the widget operates. The last property, `$plugins`, is for defining specific widget plugins.
+In the browser, use `containerSelector` to identify a view's root or pass a
+`container` element when the renderer supports it. Use `$external` for
+application values outside reactive state, and `$dependencies` for services or
+environment-specific helpers. Leave `$in` to Merkur and its plugins. List
+plugin factories in `$plugins` when defining the widget.
 
 The widget also contains two methods for plugins; `setup` and `create`. For more details continue to the [plugins](/docs/plugins) section. You can use these methods also in `widgetProperties`.
 
@@ -108,20 +116,27 @@ The main difference in using slots is the definition of `createSlotFactory` func
   })),
 ```
 
-which is used to generate following structure:
+On the server, the renderer produces the main `html` and a `slot` object
+keyed by slot name. The scaffold's widget API returns both alongside the
+metadata from `widget.info()`. For example:
 
 ```json
 {
-  "view": "<main_view_function>",
-  "containerSelector": ".merkur-view", // optional
+  "html": "<main>Counter</main>",
   "slot": {
     "headline": {
       "name": "headline",
-      "view": "<slot_view_function>",
-      "containerSelector": ".container-headline", // optional
+      "html": "<h2>Counter headline</h2>",
+      "containerSelector": ".container-headline"
     }
-  },
+  }
 }
 ```
 
-This factory function is then used in lifecycle methods in `client.js` and `server.js` entry files to properly render widget instance into the main view and all it's slots. You can override framework specific entry files if you defined `./src/entries/client.js` and `./src/entries/server.js` files in your project.
+Give each slot its own container in the host. For SSR, insert the slot's
+`html` into that container and keep its metadata with the main widget
+properties. The React integration provides
+[`MerkurSlot`](/docs/integration-with-app#slots) for this purpose.
+
+To override the renderer's default entries, provide `src/entries/client.js`
+or `src/entries/server.js` in your project.

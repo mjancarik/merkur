@@ -10,7 +10,9 @@ The component plugin is one of the base [Merkur](/) plugins which adds base life
 
 ## Installation
 
-We must add import of `componentPlugin` and register it to the `$plugins` property of the widget.
+The starter already includes this plugin. To add it to an existing project,
+run `npm install @merkur/plugin-component`, then add the factory to `$plugins`
+before plugins that depend on the component lifecycle.
 
 ```javascript
 // ./src/widget.js
@@ -39,7 +41,9 @@ The `state` property contains current internal state of Merkur widget. The data 
 
 ### assets
 
-The `assets` property contains important widget assets(css, js and others). The assets must be downloaded before widget can be created.
+The `assets` property describes scripts, styles, and other widget resources.
+In the browser, the host loads the required assets before creating a
+registered widget. See [Integration with your app](/docs/integration-with-app).
 
 ## Methods
 
@@ -55,7 +59,9 @@ const { name, version, props, state, assets, containerSelector } = await widget.
 
 ### bootstrap
 
-The `bootstrap` method is called only once before the widget loads its state and is mounted. We can connect other third-party code (services, listeners, etc) with the widget here.
+Each `mount()` call runs `bootstrap` before `load` and the renderer's mount
+hook. Use it to connect services or listeners. If the definition is used on
+the server as well, keep this hook safe to run without the DOM.
 
 ```javascript
 export const widgetProperties = {
@@ -83,7 +89,9 @@ export const widgetProperties = {
 
 ### teardown
 
-The `teardown` method is the counterpart to `bootstrap`. It is called automatically once after the widget is unmounted from the DOM. Use it to remove event listeners or disconnect any third-party integrations that were registered in `bootstrap`.
+The `teardown` method is the counterpart to `bootstrap`. Each `unmount()`
+call runs it after the renderer's unmount hook completes successfully. Use it
+to remove event listeners or disconnect integrations registered in `bootstrap`.
 
 ```javascript
 export const widgetProperties = {
@@ -107,37 +115,43 @@ The execution order during the widget lifecycle is:
 
 ### load
 
-The `load` method is **mandatory** and returns current state of the widget. The load method is called before mounting the widget and after changing props.
+Define `load` to return the next state for the widget. The component plugin
+calls it before rendering and after `setProps()`. On the first mount, if the
+widget already has non-empty state (typically from an SSR response), the
+plugin reuses that state instead of calling the `load` hook. An empty state
+object does not skip the hook. This is separate from the renderer's choice
+to hydrate existing DOM.
 
-While `load` is in progress, `$in.component.loadingPromise` holds a reference to the pending Promise. Any `setState` calls made during this time will automatically await the `loadingPromise` before applying, ensuring the state set by `load` is never overwritten by concurrent `setState` calls. Once `load` completes, `loadingPromise` is reset to `null`.
+For an async `load` that fetches data, install the
+[HTTP client plugin](./http-client-plugin.md) with
+`npm install @merkur/plugin-http-client` and register it alongside
+`componentPlugin`. Replace the example URL with an endpoint that returns a
+JSON array and is reachable from both the server and the browser if the
+widget runs in both environments.
 
 ```javascript
+import { componentPlugin } from '@merkur/plugin-component';
+import { httpClientPlugin } from '@merkur/plugin-http-client';
+
 export const widgetProperties = {
-  name,
-  version,
-  $plugins: [componentPlugin],
+  name: 'items-widget',
+  version: '1.0.0',
+  $plugins: [componentPlugin, httpClientPlugin],
   async load(widget) {
-    const data = await widget.http.request({ path: '/api/items' });
-    return { items: data.response.body };
+    const { response } = await widget.http.request({
+      url: 'https://api.example.com/items',
+    });
+    return { items: response.body };
   },
 };
 ```
 
 ### mount
 
-The `mount` method is used for client and server environments. On the server it must return an HTML string. On the client it mounts the widget into the DOM and returns a promise that resolves when mounting is complete.
-
-```javascript
-export const widgetProperties = {
-  name,
-  version,
-  $plugins: [componentPlugin],
-  async mount(widget) {
-    const { View } = await widget.$dependencies.viewFactory(widget);
-    return View(widget);
-  },
-};
-```
+The renderer normally supplies `mount`. On the server, the starter's API
+expects `await widget.mount()` to return `{ html, slot }`: a main HTML
+string and a map of rendered [slots](/docs/merkur-widget-api#slots).
+On the client, await `widget.mount()` before calling state-changing actions.
 
 ### unmount
 
@@ -185,10 +199,18 @@ You can also pass a **callback function** that receives the current state and re
 await widget.setState((state) => ({ count: state.count + 1 }));
 ```
 
-If `setState` is called while the [`load`](/docs/component-plugin#load) method is still running, the call automatically **waits** for `load` to finish before applying the state change. This guarantees that state updates are never lost and are always applied after the widget state is fully initialized.
+`setState` waits for pending loads before merging the patch and updating the
+view. It does not change state if the widget is unmounted when the patch
+would apply. For initial state, return it from `load` instead of calling
+`setState` before or during the initial mount. Do not await `setState` from
+inside `load`: the setter waits for the load that called it.
 
 ### setProps
-The `setProps` method is for changing widget props. The method makes shallow copy of the props.
+`setProps` shallow-merges a patch into the current props, runs `load`, then
+updates the view. Like `setState`, it also accepts a callback that receives
+the current value and returns a patch. Before mount, it queues the change
+until after the first render; pass initial props when creating the widget if
+the first render needs them.
 
 ```javascript
 console.log(widget.props); // { pathname: '/'};

@@ -1,6 +1,9 @@
 # Merkur and TypeScript
 
-While Merkur packages are written in plain JavaScript, the core package and most of its plugins ships with basic typing supplied by type definition files (`types.d.ts`). You should be aware of these main interfaces:
+Merkur's core and several plugins ship TypeScript declarations. The types
+below distinguish the definition you write from the widget you receive at
+runtime. Always `await createMerkurWidget(definition)` before calling
+methods on the live widget.
 
 
 ## `WidgetDefinition`
@@ -9,21 +12,35 @@ The object passed to the `defineWidget()` function, which serves as the main con
 
 ## `WidgetPartial`
 
-The widget instance, as it looks while the widget is being initialized. This is the type passed into the `setup()` method you define on the `WidgetDefinition` object, all the lifecycle methods created by `@merkur/plugin-component`, and all other similar creation-in-progress methods.
+The widget shape used for the first parameter of unbound methods. You'll
+see it in plugin `setup` and `create` hooks and in component lifecycle
+callbacks such as `load(widget)`. Component lifecycle callbacks can run
+after creation, too.
 
-The main difference from `WidgetDefinition` is that many keys are set to default values and thus always present. The typing does this automatically if you extend the `WidgetDefinition` and `RequiredWidgetKeys` interfaces like this:
+`WidgetPartial` treats the properties listed in `RequiredWidgetKeys` as
+required. If your plugin installs a method during setup, use module
+augmentation to describe it. Add a key to `RequiredWidgetKeys` only when
+you can guarantee it is present in the widgets covered by the augmentation;
+the declaration does not install the plugin at runtime.
 
 ```ts
-interface WidgetDefinition {
-    myMethod?: (widget: WidgetPartial, otherAttr:string) => void;
-}
+import type { WidgetPartial } from '@merkur/core';
 
-interface RequiredWidgetKeys {
-    myMethod: unknown; // the type here is irrelevant, we recommend `unknown` as a convention
+declare module '@merkur/core' {
+  interface WidgetDefinition {
+    myMethod?: (widget: WidgetPartial, value: string) => void;
+  }
+
+  interface RequiredWidgetKeys {
+    myMethod: unknown;
+  }
 }
 ```
 
 ## `Widget`
 
-The final widget instance, as it looks during the lifetime of the widget. The crucial difference from `WidgetPartial` is that all the methods are bound to the widget, changing their signatures - e.g. `widget.pluginMethod(widget, otherAttr)` becomes `widget.pluginMethod(otherAttr)`. **NOTE:** This happens automatically for all methods on the `widget` object during `createMerkurWidget()` - meaning, if you extend the `WidgetPartial` interface with a method that does *not* have `WidgetPartial` as its first attribute, this method will not work correctly on a fully initialized widget!
+The live widget exposes bound methods. Define a method with the widget as
+its first argument, such as `myMethod(widget, value)`, but call it as
+`widget.myMethod(value)`. Merkur automatically supplies the first argument
+to top-level functions on the widget when it finishes creating the instance.
 

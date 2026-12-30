@@ -10,7 +10,10 @@ The event emitter plugin is one of the base [Merkur](/) plugins which adds event
 
 ## Installation
 
-We must add import of `eventEmitterPlugin` and register it to `$plugins` property of the widget.
+Install `@merkur/plugin-event-emitter` if your widget does not already have
+it, then add `eventEmitterPlugin` to `$plugins`. Events belong to one widget
+instance; use DOM events or a shared host service if unrelated instances
+need to communicate.
 
 ```javascript
 // ./src/widget.js
@@ -47,13 +50,15 @@ widget.on('save', (widget, ...rest) => {
 - `eventName` - string
 - `listener` - function
 
-The `off` method removes the specified listener from the listener array for the event named *eventName*.
-
+Pass `off` the same function reference you passed to `on`. A new arrow
+function with the same body does not remove the listener.
 
 ```javascript
-widget.off('save', (widget, ...rest) => {
-  console.log(...rest);
-});
+const onSave = (_widget, data) => console.log(data);
+widget.on('save', onSave);
+
+// When the listener is no longer needed:
+widget.off('save', onSave);
 ```
 
 ### emit
@@ -61,13 +66,14 @@ widget.off('save', (widget, ...rest) => {
 - `eventName` - string
 - `...args` - any
 
-The `emit` method synchronously calls each of the listeners registered for the event named *eventName*, in the order they were registered, passing the supplied arguments to each.
+`emit` calls listeners synchronously in registration order. Each listener
+receives the widget first, followed by the emitted arguments. `emit` does not
+await async listeners.
 
 ```javascript
 widget.on('save', (widget, data) => {
   console.log(data);
 });
 
-widget.emit('save', { key: 1 } );
-// log to conosle { key: 1 }
+widget.emit('save', { key: 1 }); // Logs { key: 1 }.
 ```
