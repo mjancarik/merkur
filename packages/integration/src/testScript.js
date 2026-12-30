@@ -31,7 +31,7 @@ function isES11Supported() {
 function isES13Supported() {
   if (_isES13Supported === undefined) {
     _isES13Supported =
-      exported.test('return [1,1].findLast(e => e === 1)') &&
+      exported.test('return [1, 2].at(-1) === 2') &&
       exported.test('return Object.hasOwn({a:1}, "a")');
   }
 

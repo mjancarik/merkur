@@ -17,7 +17,7 @@ The full merkur config can be look like:
 export default function ({ cliConfig, emitter,  }) {
   return {
     extends: [ '@merkur/preact/cli' ], // Merkur predefined extender
-    task: { // defined tasks to building your widget, default are node, es15 and es9
+    task: { // available build tasks; production defaults are node, es15, and es11
       node: {
         name: 'node',
         build: ESBuildConfiguration, // https://esbuild.github.io/api/#build
@@ -31,6 +31,11 @@ export default function ({ cliConfig, emitter,  }) {
         name: 'es13',
         folder: 'es13',
         build: ESBuildConfiguration, // https://esbuild.github.io/api/#build
+      },
+      es11: {
+        name: 'es11',
+        folder: 'es11',
+        build: ESBuildConfiguration,
       },
       es9: {
         name: 'es9',
@@ -102,32 +107,36 @@ export default function ({ cliConfig, emitter,  }) {
 }
 ```
 
-## How to define custom task
+## Production build targets
 
-For example we create custom task for bundling ES11 version of Merkur widget very simple.
+`npm run build` emits a Node 24 server bundle and two browser bundles: `es15`
+(ES2024) and `es11` (ES2020). `es13` (ES2022) and `es9` (ES2018) remain
+available. To build all four browser targets, pass the complete task list:
 
-```javascript
-/**
- * @type import('@merkur/cli').defineConfig
- */
+```bash
+npm run build -- --runTasks node es15 es13 es11 es9
+```
+
+To make the selection persistent, set `cliConfig.runTasks` in
+`merkur.config.mjs`. The list replaces the defaults, so include `node` for
+server-rendered widgets. For a server deployment that runs only on Node 26,
+optionally override the server target:
+
+```js
 export default function ({ cliConfig }) {
   return {
-    task: {
-      es11: {
-        name: 'es11',
-        folder: 'es11',
-        build: { // ESBuildConfiguration option
-          platform: 'browser',
-          target: 'es2020',
-          outdir: `${cliConfig.staticFolder}/es11`
-        }
-      }
-    },
+    ...(cliConfig.command === 'build' && {
+      cliConfig: { runTasks: ['node', 'es15', 'es13', 'es11', 'es9'] },
+    }),
+    // Omit this override if your server also needs to run on Node 24.
+    task: { node: { build: { target: 'node26' } } },
   };
 }
 ```
 
-Or If you want to bundle Merkur widget and some JS asset for your Merkur widget with own entry point. You can use Merkur [CLI](/docs/merkur-cli) to define custom tasks for that asset. For example:
+## How to define custom task
+
+To bundle a separate JavaScript asset with its own entry point, define a custom task:
 
 ```javascript
 /**
@@ -145,6 +154,7 @@ export default function () {
           entryPoints: [`${projectFolder}/src/customAsset.js`],
           entryNames: !isProduction ? 'customAsset' : 'customAsset.[hash]',
           platform: 'browser',
+          target: 'es2024',
           outdir: `${staticFolder}/es15`,
           plugins: merkurConfig.task['es15'].build.plugins,
         },

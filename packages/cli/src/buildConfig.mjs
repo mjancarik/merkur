@@ -31,16 +31,16 @@ export async function createBuildConfig({
       supported: {
         'inset-property': false,
       },
-      target: 'es2022',
+      target: isServer ? 'node24' : 'es2022',
       write: writeToDisk,
       entryNames: isServer || !isProduction ? 'widget' : 'widget.[hash]',
       format: isServer ? 'cjs' : 'iife',
       metafile: analyze,
       mainFields: isServer ? ['module', 'main'] : ['browser', 'module', 'main'],
 
-      //@TODO map right versions
-      //es6 === es2015, es9 === es2018, es11 === es2020 es13 ===es2022
-      ...(isServer ? { outfile: outFile } : { outdir: `${staticFolder}/es13` }),
+      ...(isServer
+        ? { outfile: outFile }
+        : { outdir: path.join(staticFolder, definition.folder ?? 'es13') }),
       ...definition.build,
 
       // Alias

@@ -1,22 +1,17 @@
 import { createBuildConfig } from './buildConfig.mjs';
 import { createTaskConfig } from './taskConfig.mjs';
 import { runBuild } from './runBuild.mjs';
+import { COMMAND_NAME } from './commands/constant.mjs';
 
 export async function runTask({ cliConfig, merkurConfig, context }) {
-  const { runTasks } = cliConfig;
-  let task = { ...merkurConfig.task };
+  const { command, runTasks } = cliConfig;
+  const tasks = Object.entries(merkurConfig.task).filter(([name]) =>
+    runTasks.length > 0
+      ? runTasks.includes(name)
+      : command !== COMMAND_NAME.BUILD || (name !== 'es9' && name !== 'es13'),
+  );
 
-  if (runTasks.length !== 0) {
-    Object.keys(task)
-      .filter((taskName) => !runTasks.includes(taskName))
-      .forEach((taskKey) => {
-        delete task[taskKey];
-      });
-  }
-
-  return Object.keys(task).reduce(async (result, key) => {
-    const definition = task[key];
-
+  for (const [, definition] of tasks) {
     const config = await createTaskConfig({
       definition,
       merkurConfig,
@@ -30,7 +25,7 @@ export async function runTask({ cliConfig, merkurConfig, context }) {
       cliConfig,
       context,
     });
-    result[definition.name] = await runBuild({
+    context.task[definition.name] = await runBuild({
       definition,
       build,
       merkurConfig,
@@ -38,7 +33,6 @@ export async function runTask({ cliConfig, merkurConfig, context }) {
       config,
       context,
     });
-
-    return result;
-  }, context.task);
+  }
+  return context.task;
 }

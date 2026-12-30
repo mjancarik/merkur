@@ -58,10 +58,14 @@ describe('Merkur component', () => {
       jest.restoreAllMocks();
     });
 
-    it('should return true', () => {
-      const isES13Supported = testScript.isES13Supported();
-
-      expect(isES13Supported).toEqual(true);
+    it('supports ES2022 without the ES2023 findLast method', () => {
+      const { findLast } = Array.prototype;
+      try {
+        Array.prototype.findLast = undefined;
+        expect(testScript.isES13Supported()).toEqual(true);
+      } finally {
+        Array.prototype.findLast = findLast;
+      }
       expect(testScript.test).toHaveBeenCalledTimes(2);
     });
 

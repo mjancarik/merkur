@@ -239,7 +239,7 @@ function createRollupTypescriptConfig(options = {}) {
 
   config.plugins.push(
     typescript({
-      target: options?.target ?? 'ES2020',
+      target: options?.target ?? 'ES2024',
       rootDir: './src',
       outDir: options?.dir ?? './lib',
       sourceMap: options.watchMode,

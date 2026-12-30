@@ -5,7 +5,7 @@
   "scripts": {
     "agent:typecheck": "tsc --noEmit --project tsconfig.consumer.json",
     "test": "npm run build && npm run agent:typecheck && NODE_OPTIONS='--experimental-vm-modules' jest --no-watchman -c ./jest.config.mjs",
-    "test:es:version": "npm run build && es-check es11 ./lib/client/client.mjs --module && es-check es11 ./lib/server/server.mjs --module",
+    "test:es:version": "es-check es2024 \"./lib/{client,server}/*.{js,mjs,cjs}\" --module",
     "build": "rollup -c rollup.config.mjs"
   },
   "exports": {

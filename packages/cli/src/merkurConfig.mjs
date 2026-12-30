@@ -101,6 +101,7 @@ emitter.on(
         name: 'node',
         build: {
           platform: 'node',
+          target: 'node24',
           write: true,
           metafile: false,
         },
@@ -111,6 +112,7 @@ emitter.on(
         build: {
           platform: 'browser',
           outdir: path.resolve(`${staticFolder}/es15`),
+          target: 'es2024',
           plugins: [devPlugin],
         },
       },
@@ -121,6 +123,15 @@ emitter.on(
           platform: 'browser',
           outdir: path.resolve(`${staticFolder}/es13`),
           target: 'es2022',
+        },
+      },
+      es11: {
+        name: 'es11',
+        folder: 'es11',
+        build: {
+          platform: 'browser',
+          target: 'es2020',
+          outdir: path.resolve(`${staticFolder}/es11`),
         },
       },
       es9: {

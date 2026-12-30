@@ -74,22 +74,25 @@ shortened example:
       "name": "widget.js",
       "type": "script",
       "source": {
-        "es11": "http://localhost:4444/static/es11/widget.js",
-        "es9": "http://localhost:4444/static/es9/widget.js"
+        "es15": "http://localhost:4444/static/es15/widget.js",
+        "es11": "http://localhost:4444/static/es11/widget.js"
       }
     },
     {
       "name": "widget.css",
       "type": "stylesheet",
-      "source": "http://localhost:4444/static/es11/widget.css"
+      "source": "http://localhost:4444/static/es15/widget.css"
     }
   ],
   "html": "<div>Server-rendered widget HTML</div>"
 }
 ```
 
-Asset URLs and available script variants depend on the widget build. Use the
-asset helper rather than assuming an `es9` or `es11` entry exists.
+Asset URLs and available script variants depend on the widget build. The asset
+helper selects the newest available supported variant in this order: `es15`,
+`es13`, `es11`, `es9`. ES15 detection checks for `Promise.withResolvers` and
+`Object.groupBy`. The host's own browser bundle must run on its supported
+browsers before the helper can select a widget bundle.
 
 ## Revive merkur widget in browser (SPA)
 

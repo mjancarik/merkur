@@ -4,7 +4,7 @@
   "description": "Collection of helpers to aid with Preact integration to @merkur",
   "scripts": {
     "test": "echo 'Tests pass.'",
-    "test:es:version": "echo 'Tests pass.'",
+    "test:es:version": "es-check es2024 \"./lib/{client,server}/*.{js,mjs,cjs}\" --module",
     "build": "rollup -c rollup.config.mjs",
     "dev": "rollup -c rollup.config.mjs -w"
   },

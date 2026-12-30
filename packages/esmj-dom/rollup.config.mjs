@@ -13,7 +13,7 @@ function createBuildConfig(input, dir) {
 
   config.plugins[typescriptPlugin] = typescript({
     tsconfig: './tsconfig.build.json',
-    target: 'ES2020',
+    target: 'ES2024',
     outDir: dir,
     sourceMap: false,
   });

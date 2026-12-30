@@ -24,14 +24,17 @@ jobs:
         run: npm ci
 
   test:
-    name: Test
+    name: Test (Node ${{ matrix.node }})
     needs: setup
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v5
         with:
-          node-version-file: .nvmrc
+          node-version: ${{ matrix.node }}
           cache: 'npm'
 
       - name: Restore workspaces
@@ -40,7 +43,7 @@ jobs:
       - name: Unit tests
         run: npm test -- -- --coverage
       - name: Linter
-        run: npm run lint
+        run: npm run agent:lint && npm run agent:lint:test
       - name: Build packages
         run: npm run build
       - name: Script version check

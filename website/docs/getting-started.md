@@ -11,6 +11,8 @@ import TabItem from '@theme/TabItem';
 
 ## Installation
 
+Use Node.js 24 or 26. Node.js 24 is the minimum supported version.
+
 Create a starter widget with `@merkur/create-widget`. The generator offers
 Preact, µhtml, Svelte, and vanilla JavaScript templates, and installs the
 generated project's dependencies:
@@ -104,9 +106,6 @@ Keep your `@merkur/svelte/cli` configuration. If you set compiler options
 yourself, use `generate: 'client'` or `'server'` and remove `hydratable`.
 If you still build an ES9 bundle with Webpack, upgrade `@merkur/tool-webpack`
 alongside the adapter so the build transpiles the Svelte 5 runtime.
-
-Use Node.js 24. If you use the CommonJS adapter entries on Node.js 20 or 22,
-use at least 20.19 or 22.12, respectively, to load Svelte's ES modules.
 
   </TabItem>
   <TabItem value="vanilla" label="Vanilla">

@@ -22,6 +22,14 @@ The [Merkur](https://merkur.js.org/) is tiny extensible javascript library for f
 
 ## Getting started
 
+Use Node.js 24 or newer. Node.js 24 and 26 are supported.
+
+Standard npm library entries use ES2024 (ES15) syntax. If your application
+supports older browsers, configure its bundler to transpile Merkur dependencies.
+Existing `*.es9.mjs` and `*.es9.cjs` npm entry paths still work but are deprecated
+and will be removed in the next version. This does not deprecate the CLI's
+optional `es9` widget build.
+
 ```bash
 npx @merkur/create-widget <name>
 

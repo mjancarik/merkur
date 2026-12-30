@@ -35,7 +35,7 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=12"
+    "node": ">=24"
   },
   "dependencies": {
     "chalk": "^5.2.0",

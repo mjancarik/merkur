@@ -5,6 +5,7 @@ import {
   loadScriptAssets,
   loadStyleAssets,
 } from '../index';
+import testScript from '../testScript';
 
 function createDeferred() {
   let resolve, reject;
@@ -385,6 +386,31 @@ describe('Merkur component', () => {
   });
 
   describe('loadScriptAssets() function', () => {
+    it.each([
+      [true, 'es15'],
+      [false, 'es11'],
+    ])(
+      'selects the default production asset when ES15 support is %s',
+      async (supported, target) => {
+        const detect = jest
+          .spyOn(testScript, 'isES15Supported')
+          .mockReturnValue(supported);
+        const source = {
+          es15: 'http://localhost:4444/static/es15/widget.js',
+          es11: 'http://localhost:4444/static/es11/widget.js',
+        };
+        try {
+          const scripts = loadScriptAssets([
+            { name: 'widget.js', type: 'script', source },
+          ]);
+          resolveFakeAssets();
+          expect((await scripts)[0].source).toBe(source[target]);
+        } finally {
+          detect.mockRestore();
+        }
+      },
+    );
+
     it('should create script elements for script assets and return them in asset objects', async () => {
       const scriptsPromise = loadScriptAssets(assets);
 

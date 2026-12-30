@@ -109,10 +109,16 @@ export default function ({ emitter, EMITTER_EVENTS }) {
 
   emitter.on(EMITTER_EVENTS.CLI_CONFIG, function removeNodeTask({ cliConfig }) {
     if (cliConfig.runTasks.length === 0) {
-      cliConfig.runTasks = ['es15', 'es9'];
+      cliConfig.runTasks = ['es15', 'es11'];
     }
 
-    cliConfig.runTasks = cliConfig.runTasks.filter((task) => task !== 'node');
+    const browserTasks = cliConfig.runTasks.filter((task) => task !== 'node');
+    if (browserTasks.length === 0) {
+      throw new Error(
+        'Custom elements require at least one browser build task.',
+      );
+    }
+    cliConfig.runTasks = browserTasks;
     return cliConfig;
   });
 

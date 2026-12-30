@@ -25,7 +25,7 @@
   },
   "scripts": {
     "test": "jest --no-watchman -c ./jest.config.js",
-    "test:es:version": "es-check es11 ./lib/index.mjs --module && es-check es9 ./lib/index.es9.mjs --module && es-check es9 ./lib/index.es9.cjs --module",
+    "test:es:version": "es-check es2024 \"./lib/index.{js,mjs,cjs}\" --module && es-check es9 \"./lib/index.es9.{mjs,cjs}\" --module",
     "build": "rollup -c rollup.config.mjs"
   },
   "repository": {
@@ -49,7 +49,7 @@
   },
   "homepage": "https://merkur.js.org/",
   "engines": {
-    "node": "^22.0.0 || ^24.0.0 || >=26.0.0"
+    "node": "^24.0.0 || >=26.0.0"
   },
   "devDependencies": {
     "@merkur/core": "^1.0.0",

@@ -888,7 +888,7 @@ test('@merkur/integration-custom-element CLI subpaths configure supplied hooks o
   for (const handler of events.get('cli')) {
     handler({ cliConfig });
   }
-  assert.deepEqual(cliConfig.runTasks, ['es15', 'es9']);
+  assert.deepEqual(cliConfig.runTasks, ['es15', 'es11']);
   assert.equal(cliConfig.writeToDisk, true);
 
   const cli = await loadOutput(
